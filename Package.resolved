@@ -1,0 +1,13 @@
+{
+  "pins" : [
+    {
+      "identity" : "sill",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/Saffsanity/sill.git",
+      "state" : {
+        "revision" : "c33d1057bd8886fe088741b557dfcaa4a1d194b6"
+      }
+    }
+  ],
+  "version" : 2
+}

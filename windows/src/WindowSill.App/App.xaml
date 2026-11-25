@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Application
+    x:Class="WindowSill.App.App"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Application.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.MergedDictionaries>
+                <XamlControlsResources xmlns="using:Microsoft.UI.Xaml.Controls" />
+            </ResourceDictionary.MergedDictionaries>
+
+            <!--  The Windows Community Toolkit's settings page layout (SettingsControls docs: SettingsPageExample)  -->
+            <x:Double x:Key="SettingsCardSpacing">4</x:Double>
+            <Style x:Key="SettingsSectionHeaderTextBlockStyle" BasedOn="{StaticResource BodyStrongTextBlockStyle}" TargetType="TextBlock">
+                <Style.Setters>
+                    <Setter Property="Margin" Value="1,30,0,6" />
+                </Style.Setters>
+            </Style>
+
+            <!--  The picture's backdrop: black in both themes, as a video surface is.  -->
+            <SolidColorBrush x:Key="StreamBackgroundBrush" Color="Black" />
+            <x:Double x:Key="SidebarWidth">280</x:Double>
+
+            <!--  The Mac's menu titles, laid out as a menu bar: quiet buttons that open a flyout.  -->
+            <Style x:Key="MenuTitleButtonStyle" BasedOn="{StaticResource DefaultButtonStyle}" TargetType="Button">
+                <Setter Property="Background" Value="{ThemeResource SubtleFillColorTransparentBrush}" />
+                <Setter Property="BorderBrush" Value="Transparent" />
+                <Setter Property="BorderThickness" Value="0" />
+                <Setter Property="Padding" Value="10,4" />
+                <Setter Property="MinHeight" Value="30" />
+            </Style>
+        </ResourceDictionary>
+    </Application.Resources>
+</Application>

@@ -1,0 +1,44 @@
+name: Windows client
+
+# Builds and tests Window Sill for Windows (windows/). The core's tests also run on Linux; the
+# WinUI 3 app builds only on Windows, where the XAML compiler runs.
+on:
+  push:
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  pull_request:
+    paths: ["windows/**", ".github/workflows/windows.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  core:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Test the core
+        run: dotnet test windows/tests/WindowSill.Core.Tests -c Release
+
+  app:
+    runs-on: windows-latest
+    strategy:
+      matrix:
+        platform: [x64, ARM64]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "10.0.x"
+      - name: Test the core
+        if: matrix.platform == 'x64'
+        run: dotnet test windows/tests/WindowSill.Core.Tests -c Release
+      - name: Build the app
+        run: dotnet publish windows/src/WindowSill.App -c Release -p:Platform=${{ matrix.platform }} -r win-${{ matrix.platform == 'x64' && 'x64' || 'arm64' }} -o out/${{ matrix.platform }}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: WindowSill-${{ matrix.platform }}
+          path: out/${{ matrix.platform }}

@@ -1,0 +1,162 @@
+<?xml version="1.0" encoding="utf-8"?>
+<UserControl
+    x:Class="WindowSill.App.Views.ConnectView"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:ui="using:CommunityToolkit.WinUI"
+    xmlns:views="using:WindowSill.App.Views"
+    xmlns:vm="using:WindowSill.App.ViewModels">
+
+    <ScrollViewer Padding="36,0,36,36" VerticalScrollBarVisibility="Auto">
+        <!--  The Grid around the MaxWidth StackPanel works around the SettingsExpander's expand glitch (WCT docs).  -->
+        <Grid>
+            <StackPanel MaxWidth="1000" HorizontalAlignment="Stretch" Spacing="{StaticResource SettingsCardSpacing}">
+                <StackPanel.ChildrenTransitions>
+                    <EntranceThemeTransition FromVerticalOffset="50" />
+                    <RepositionThemeTransition IsStaggeringEnabled="False" />
+                </StackPanel.ChildrenTransitions>
+
+                <Grid Margin="0,8,0,4" ColumnSpacing="8">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*" />
+                        <ColumnDefinition Width="Auto" />
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Spacing="4">
+                        <TextBlock Style="{StaticResource TitleTextBlockStyle}" Text="Connect to a Mac" />
+                        <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource BodyTextBlockStyle}" Text="Macs running Sill on this network appear here. Click one to see its windows on this PC." TextWrapping="Wrap" />
+                    </StackPanel>
+                    <Button Grid.Column="1" VerticalAlignment="Top" AutomationProperties.Name="Look again for Macs" Command="{x:Bind ViewModel.RefreshCommand}" ToolTipService.ToolTip="Look again">
+                        <FontIcon FontSize="14" Glyph="&#xE72C;" />
+                    </Button>
+                </Grid>
+
+                <InfoBar
+                    Title="This PC can’t play the Mac’s picture yet"
+                    IsClosable="False"
+                    IsOpen="{x:Bind ViewModel.HevcMissing, Mode=OneWay}"
+                    Message="Sill streams HEVC video. Install HEVC Video Extensions from the Microsoft Store, then connect."
+                    Severity="Warning">
+                    <InfoBar.ActionButton>
+                        <HyperlinkButton Content="Open the Microsoft Store" NavigateUri="ms-windows-store://pdp/?ProductId=9N4WGH0Z6VHQ" />
+                    </InfoBar.ActionButton>
+                </InfoBar>
+
+                <InfoBar IsClosable="False" IsOpen="True" Message="{x:Bind ViewModel.Status, Mode=OneWay}" Severity="Informational" />
+
+                <!--  The code the Mac shows after a click on an unpaired Mac.  -->
+                <controls:SettingsCard
+                    Description="Type the 12-digit code from the Mac’s Sill window. It’s used once, and never leaves this PC."
+                    Header="{x:Bind ViewModel.PairingTitle, Mode=OneWay}"
+                    HeaderIcon="{ui:FontIcon Glyph=&#xE8D7;}"
+                    Visibility="{x:Bind views:Ui.Show(ViewModel.IsCodeShown), Mode=OneWay}">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <TextBox
+                            x:Name="AskCodeBox"
+                            Width="180"
+                            AutomationProperties.Name="Pairing code"
+                            InputScope="Number"
+                            MaxLength="16"
+                            PlaceholderText="0000 0000 0000"
+                            Text="{x:Bind ViewModel.AskCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        <Button Command="{x:Bind ViewModel.SubmitAskCodeCommand}" Content="Pair" Style="{StaticResource AccentButtonStyle}" />
+                        <Button Command="{x:Bind ViewModel.CancelPairingCommand}" Content="Cancel" />
+                    </StackPanel>
+                </controls:SettingsCard>
+
+                <InfoBar
+                    Title="Pairing"
+                    IsClosable="True"
+                    IsOpen="{x:Bind views:Ui.HasText(ViewModel.PairingError), Mode=OneWay}"
+                    Message="{x:Bind ViewModel.PairingError, Mode=OneWay}"
+                    Severity="Error" />
+                <ProgressBar IsIndeterminate="True" Visibility="{x:Bind views:Ui.Show(ViewModel.IsPairingBusy), Mode=OneWay}" />
+
+                <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="Macs" />
+                <TextBlock
+                    Margin="1,0,0,8"
+                    Foreground="{ThemeResource TextFillColorSecondaryBrush}"
+                    Text="No Macs yet. Open Sill on your Mac (it must be on the same network), or add one from afar below."
+                    TextWrapping="Wrap"
+                    Visibility="{x:Bind views:Ui.Show(ViewModel.HasNoTiles), Mode=OneWay}" />
+                <GridView
+                    x:Name="Tiles"
+                    IsItemClickEnabled="True"
+                    ItemClick="OnTileClick"
+                    ItemsSource="{x:Bind ViewModel.Tiles}"
+                    SelectionMode="None">
+                    <GridView.ItemTemplate>
+                        <DataTemplate x:DataType="vm:MacTileViewModel">
+                            <Grid
+                                Width="232"
+                                Height="132"
+                                Padding="16"
+                                Background="{ThemeResource CardBackgroundFillColorDefaultBrush}"
+                                BorderBrush="{ThemeResource CardStrokeColorDefaultBrush}"
+                                BorderThickness="1"
+                                CornerRadius="{StaticResource OverlayCornerRadius}"
+                                RowSpacing="4"
+                                AutomationProperties.Name="{x:Bind Name, Mode=OneWay}">
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="*" />
+                                    <RowDefinition Height="Auto" />
+                                    <RowDefinition Height="Auto" />
+                                </Grid.RowDefinitions>
+                                <Grid.ContextFlyout>
+                                    <MenuFlyout>
+                                        <MenuFlyoutItem Click="OnForget" Text="Forget This Mac" Tag="{x:Bind}" Visibility="{x:Bind views:Ui.Show(IsSaved), Mode=OneWay}">
+                                            <MenuFlyoutItem.Icon>
+                                                <FontIcon Glyph="&#xE74D;" />
+                                            </MenuFlyoutItem.Icon>
+                                        </MenuFlyoutItem>
+                                    </MenuFlyout>
+                                </Grid.ContextFlyout>
+                                <FontIcon HorizontalAlignment="Left" VerticalAlignment="Top" FontSize="28" Glyph="{x:Bind Glyph, Mode=OneWay}" />
+                                <TextBlock Grid.Row="1" Style="{StaticResource BodyStrongTextBlockStyle}" Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                <TextBlock Grid.Row="2" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Caption, Mode=OneWay}" />
+                            </Grid>
+                        </DataTemplate>
+                    </GridView.ItemTemplate>
+                </GridView>
+
+                <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="Add a Mac" />
+                <controls:SettingsExpander
+                    Description="Reach a Mac through your VPN or the internet. Turn on Remote Access in Sill on the Mac, then choose Pair iPhone or iPad… to see its address and code."
+                    Header="Pair with an address and code"
+                    HeaderIcon="{ui:FontIcon Glyph=&#xE774;}">
+                    <controls:SettingsExpander.Items>
+                        <controls:SettingsCard Description="As Sill’s Remote Access settings show it, such as mac-mini.tail1234.ts.net or 100.101.102.103:7455." Header="Address">
+                            <TextBox
+                                Width="280"
+                                AutomationProperties.Name="Mac address"
+                                PlaceholderText="Address or name"
+                                Text="{x:Bind ViewModel.AddAddress, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard Description="The 12 digits the Mac shows." Header="Code">
+                            <TextBox
+                                Width="280"
+                                AutomationProperties.Name="Pairing code"
+                                InputScope="Number"
+                                MaxLength="16"
+                                PlaceholderText="0000 0000 0000"
+                                Text="{x:Bind ViewModel.AddCode, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                        </controls:SettingsCard>
+                        <controls:SettingsCard HorizontalContentAlignment="Right" ContentAlignment="Right">
+                            <Button
+                                Command="{x:Bind ViewModel.PairTypedCommand}"
+                                Content="Pair"
+                                IsEnabled="{x:Bind views:Ui.HasTextAndIdle(ViewModel.AddAddress, ViewModel.AddCode, ViewModel.IsPairingBusy), Mode=OneWay}"
+                                Style="{StaticResource AccentButtonStyle}" />
+                        </controls:SettingsCard>
+                    </controls:SettingsExpander.Items>
+                </controls:SettingsExpander>
+                <controls:SettingsCard
+                    Command="{x:Bind ViewModel.PasteLinkCommand}"
+                    Description="In Sill on the Mac, choose Pair iPhone or iPad…, then Copy Link, and paste it here."
+                    Header="Paste a pairing link"
+                    HeaderIcon="{ui:FontIcon Glyph=&#xE71B;}"
+                    IsClickEnabled="True" />
+            </StackPanel>
+        </Grid>
+    </ScrollViewer>
+</UserControl>

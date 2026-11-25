@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="WindowSill.App.Views.SettingsWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:controls="using:CommunityToolkit.WinUI.Controls"
+    xmlns:ui="using:CommunityToolkit.WinUI"
+    xmlns:views="using:WindowSill.App.Views"
+    Title="Window Sill Settings">
+    <Window.SystemBackdrop>
+        <MicaBackdrop />
+    </Window.SystemBackdrop>
+
+    <Grid x:Name="Root">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+        <Grid x:Name="AppTitleBar" Height="48" Padding="16,0,0,0">
+            <TextBlock VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" Text="Settings" />
+        </Grid>
+
+        <!--  The Windows Community Toolkit's settings page layout: ScrollViewer › Grid › StackPanel (MaxWidth 1000).  -->
+        <ScrollViewer Grid.Row="1" Padding="36,0,36,0" VerticalScrollBarVisibility="Auto">
+            <Grid>
+                <StackPanel MaxWidth="1000" HorizontalAlignment="Stretch" Spacing="{StaticResource SettingsCardSpacing}">
+                    <StackPanel.ChildrenTransitions>
+                        <EntranceThemeTransition FromVerticalOffset="50" />
+                        <RepositionThemeTransition IsStaggeringEnabled="False" />
+                    </StackPanel.ChildrenTransitions>
+
+                    <TextBlock Margin="1,8,0,0" Style="{StaticResource TitleTextBlockStyle}" Text="{x:Bind MacTitle}" />
+                    <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Text="{x:Bind Host.PersistenceNote, Mode=OneWay}" TextWrapping="Wrap" />
+                    <InfoBar IsClosable="False" IsOpen="{x:Bind views:Ui.Not(Host.IsAvailable), Mode=OneWay}" Message="This Mac’s Sill doesn’t share its settings with devices. Update Sill on the Mac to change them here." Severity="Informational" />
+                    <InfoBar IsClosable="False" IsOpen="{x:Bind views:Ui.HasText(Host.EncoderNote), Mode=OneWay}" Message="{x:Bind Host.EncoderNote, Mode=OneWay}" Severity="Warning" />
+                    <InfoBar IsClosable="False" IsOpen="{x:Bind views:Ui.HasText(Host.AwayNote), Mode=OneWay}" Message="{x:Bind Host.AwayNote, Mode=OneWay}" Severity="Informational" />
+
+                    <!--  The Mac: what every device sees  -->
+                    <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="Streaming" />
+                    <controls:SettingsCard Description="A ceiling: each device still gets its own display’s rate below it." Header="Frame rate limit" HeaderIcon="{ui:FontIcon Glyph=&#xE916;}" IsEnabled="{x:Bind Host.IsAvailable, Mode=OneWay}">
+                        <controls:Segmented SelectedIndex="{x:Bind Host.FrameRateIndex, Mode=TwoWay}">
+                            <controls:SegmentedItem Content="60 fps" />
+                            <controls:SegmentedItem Content="120 fps" />
+                        </controls:Segmented>
+                    </controls:SettingsCard>
+                    <controls:SettingsCard Description="{x:Bind QualityDescription}" Header="Quality" HeaderIcon="{ui:FontIcon Glyph=&#xE9E9;}" IsEnabled="{x:Bind Host.IsAvailable, Mode=OneWay}">
+                        <ComboBox MinWidth="220" ItemsSource="{x:Bind QualityTitles}" PlaceholderText="{x:Bind Host.CustomQuality, Mode=OneWay}" SelectedIndex="{x:Bind Host.QualityIndex, Mode=TwoWay}" />
+                    </controls:SettingsCard>
+                    <controls:SettingsCard Description="Retina captures at the Mac’s full pixel density; Standard at half, for slower links." Header="Resolution" HeaderIcon="{ui:FontIcon Glyph=&#xE7F4;}" IsEnabled="{x:Bind Host.IsAvailable, Mode=OneWay}">
+                        <controls:Segmented SelectedIndex="{x:Bind Host.ResolutionIndex, Mode=TwoWay}">
+                            <controls:SegmentedItem Content="Retina" />
+                            <controls:SegmentedItem Content="Standard" />
+                        </controls:Segmented>
+                    </controls:SettingsCard>
+                    <controls:SettingsCard Description="The encoder favours a quick picture over a sharp one." Header="Prioritize speed" HeaderIcon="{ui:FontIcon Glyph=&#xEC4A;}" IsEnabled="{x:Bind Host.IsAvailable, Mode=OneWay}">
+                        <ToggleSwitch IsOn="{x:Bind Host.PrioritizeSpeed, Mode=TwoWay}" />
+                    </controls:SettingsCard>
+                    <controls:SettingsExpander Description="Streams a picked window on a display of Sill’s own, sized to this panel, so it isn’t squeezed on the Mac’s screen." Header="Virtual display" HeaderIcon="{ui:FontIcon Glyph=&#xE7F9;}" IsEnabled="{x:Bind Host.VirtualDisplayAvailable, Mode=OneWay}">
+                        <ToggleSwitch IsOn="{x:Bind Host.VirtualDisplay, Mode=TwoWay}" />
+                        <controls:SettingsExpander.Items>
+                            <controls:SettingsCard Description="{x:Bind Host.RunningText, Mode=OneWay}" Header="Streaming now" />
+                            <controls:SettingsCard Description="{x:Bind Host.VirtualDisplayNote, Mode=OneWay}" Header="Note" Visibility="{x:Bind views:Ui.ShowText(Host.VirtualDisplayNote), Mode=OneWay}" />
+                        </controls:SettingsExpander.Items>
+                    </controls:SettingsExpander>
+
+                    <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="Connections and sound" />
+                    <controls:SettingsCard Description="Lets devices with no network in common reach the Mac over peer-to-peer Wi‑Fi. Only a paired device at home can change it." Header="Direct wireless" HeaderIcon="{ui:FontIcon Glyph=&#xE701;}" IsEnabled="{x:Bind Host.DirectWirelessEnabled, Mode=OneWay}" Visibility="{x:Bind views:Ui.Show(Host.HasDirectWireless), Mode=OneWay}">
+                        <ToggleSwitch IsOn="{x:Bind Host.DirectWireless, Mode=TwoWay}" />
+                    </controls:SettingsCard>
+                    <controls:SettingsCard Description="Sends the streamed app’s sound to devices that play it (a beta). This PC doesn’t play the Mac’s sound yet." Header="Send audio" HeaderIcon="{ui:FontIcon Glyph=&#xE767;}" Visibility="{x:Bind views:Ui.Show(Host.HasSendAudio), Mode=OneWay}">
+                        <ToggleSwitch IsOn="{x:Bind Host.SendAudio, Mode=TwoWay}" />
+                    </controls:SettingsCard>
+
+                    <!--  This PC: never sent to the Mac  -->
+                    <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="This PC" />
+                    <controls:SettingsExpander Description="How this PC’s modifier keys reach the Mac." Header="Keyboard" HeaderIcon="{ui:FontIcon Glyph=&#xE765;}" IsExpanded="True">
+                        <controls:Segmented SelectedIndex="{x:Bind Pc.LayoutIndex, Mode=TwoWay}">
+                            <controls:SegmentedItem Content="Ctrl is ⌘" ToolTipService.ToolTip="Ctrl+C copies on the Mac; the Windows key is ⌃; Alt is ⌥" />
+                            <controls:SegmentedItem Content="As labelled" ToolTipService.ToolTip="For a Mac keyboard: Ctrl is ⌃, ⌘ is ⌘, Alt is ⌥" />
+                        </controls:Segmented>
+                        <controls:SettingsExpander.Items>
+                            <controls:SettingsCard Description="While the picture has the keyboard, the Windows key and its shortcuts go to the Mac. Win+L still locks this PC." Header="Send the Windows key to the Mac">
+                                <ToggleSwitch IsOn="{x:Bind Pc.SendWindowsKey, Mode=TwoWay}" />
+                            </controls:SettingsCard>
+                            <controls:SettingsCard Description="Ctrl+Alt+Shift shortcuts and F11 stay Window Sill’s: Ctrl+Alt+Shift+F full screen, Ctrl+Alt+Shift+N a new window." Header="Window Sill’s own shortcuts" />
+                        </controls:SettingsExpander.Items>
+                    </controls:SettingsExpander>
+                    <controls:SettingsCard Description="Text copied on the Mac comes to this PC’s clipboard. This PC’s clipboard goes to the Mac only when you click Paste." Header="Share clipboard" HeaderIcon="{ui:FontIcon Glyph=&#xE8C8;}">
+                        <ToggleSwitch IsOn="{x:Bind Pc.ShareClipboard, Mode=TwoWay}" />
+                    </controls:SettingsCard>
+                    <controls:SettingsCard Description="While a visible window streams." Header="Keep the display awake" HeaderIcon="{ui:FontIcon Glyph=&#xE7E8;}">
+                        <ToggleSwitch IsOn="{x:Bind Pc.KeepDisplayAwake, Mode=TwoWay}" />
+                    </controls:SettingsCard>
+                    <controls:SettingsExpander Header="Advanced" HeaderIcon="{ui:FontIcon Glyph=&#xE90F;}">
+                        <controls:SettingsExpander.Items>
+                            <controls:SettingsCard Description="Frame rate, frame age and round trip over the picture." Header="Show connection stats">
+                                <ToggleSwitch IsOn="{x:Bind Pc.ShowStats, Mode=TwoWay}" />
+                            </controls:SettingsCard>
+                            <controls:SettingsCard Description="Connect to a SillHost built from source without --pairing (an unencrypted connection). Leave off otherwise." Header="Allow development hosts">
+                                <ToggleSwitch IsOn="{x:Bind Pc.AllowDevelopmentHosts, Mode=TwoWay}" />
+                            </controls:SettingsCard>
+                            <controls:SettingsCard Description="The first characters of this PC’s key, as the Mac’s device list shows it." Header="This PC’s key">
+                                <TextBlock IsTextSelectionEnabled="True" Text="{x:Bind Pc.DeviceId}" />
+                            </controls:SettingsCard>
+                        </controls:SettingsExpander.Items>
+                    </controls:SettingsExpander>
+
+                    <TextBlock Style="{StaticResource SettingsSectionHeaderTextBlockStyle}" Text="About" />
+                    <controls:SettingsCard Description="A client for Sill (github.com/Saffsanity/sill). Apache License 2.0." Header="{x:Bind Pc.Version}" HeaderIcon="{ui:FontIcon Glyph=&#xE946;}" />
+                    <HyperlinkButton Margin="0,8,0,24" Content="Sill on GitHub" NavigateUri="https://github.com/Saffsanity/sill" />
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+    </Grid>
+</Window>

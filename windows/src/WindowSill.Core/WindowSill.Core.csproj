@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!--
+    The client engine: Sill's wire, pairing, TLS, the session and the pure policies, ported from
+    Sill's StreamProtocol and the Mac client's Engine/. Platform-neutral .NET so it builds and is
+    tested anywhere; Windows-only pieces (DPAPI, Bonjour through DNS-SD, the decoder, the UI) live in
+    WindowSill.App.
+  -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RootNamespace>WindowSill.Core</RootNamespace>
+    <IsAotCompatible>true</IsAotCompatible>
+  </PropertyGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="WindowSill.Core.Tests" />
+  </ItemGroup>
+</Project>
