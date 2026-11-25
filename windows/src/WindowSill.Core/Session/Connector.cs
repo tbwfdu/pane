@@ -64,6 +64,7 @@ public sealed class Connector
     {
         CancelReconnect();
         var mac = DiscoveryPolicy.SavedFor(row, SavedMacs);
+        Diagnostics.Log($"click: {row.ServiceName} at {row.Host}:{row.Port}, door {row.Door}, {(mac is null ? "not saved" : $"saved as {mac.MacId}")}, dial {DiscoveryPolicy.ForClick(row.Door, mac, AllowPlainHosts)}");
         var name = mac?.Name ?? row.ServiceName;
         switch (DiscoveryPolicy.ForClick(row.Door, mac, AllowPlainHosts))
         {
@@ -124,6 +125,7 @@ public sealed class Connector
         var name = replaces?.Name ?? row.ServiceName;
         Pairing(new PairingState.Working($"Asking {name} to pair…"));
         var outcome = await pairing.ExchangeAsync([row.Endpoint], pinned, PairRequest.Ask, null).ConfigureAwait(false);
+        Diagnostics.Log($"ask: {(outcome is PairOutcome.Answer ans ? $"answered ok={ans.Result.Ok} reason={ans.Result.Reason}" : $"no answer: {((PairOutcome.NoAnswer)outcome).Why}")}");
         if (outcome is not PairOutcome.Answer a)
         {
             var why = ((PairOutcome.NoAnswer)outcome).PinRefused
@@ -295,19 +297,24 @@ public sealed class Connector
         {
             await s.StartAsync().ConfigureAwait(false);
         }
-        catch (PinRefusedException)
+        catch (PinRefusedException e)
         {
+            Diagnostics.Log($"session: {e.Message}");
             session = null;
             Status($"Another key answered as {name}. If the Mac was set up again, forget it and pair again.");
             return false;
         }
         catch (Exception e)
         {
+            Diagnostics.Log($"session: dial failed: {e.GetType().Name}: {e.Message}");
             session = null;
             if (!quiet) Status($"Couldn’t connect to {name}: {e.Message}");
             return false;
         }
-        SessionStarted?.Invoke(s);
+        // Whoever shows the session subscribes, then starts its reading (StreamSession.StartReading);
+        // with nobody listening, the connector starts it itself.
+        if (SessionStarted is null) s.StartReading();
+        else SessionStarted.Invoke(s);
         // Over TLS the Mac may still refuse this PC's key in the handshake's last step: no first
         // window list within 10 s ends the dial with words.
         _ = Task.Delay(TimeSpan.FromSeconds(10)).ContinueWith(async _ =>

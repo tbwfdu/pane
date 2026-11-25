@@ -93,20 +93,39 @@ public sealed class StreamSession : IAsyncDisposable
     }
 
     /// <summary>Dials, sends the hello first, and starts reading. Throws if the dial fails.</summary>
+    /// <summary>
+    /// Dials and sends the hello. Reading starts only with <see cref="StartReading"/>, once whoever
+    /// shows the session has subscribed to its events: the Mac sends its window list, settings and
+    /// parameter sets within milliseconds of the hello, and sends none of them again until something
+    /// changes, so an event raised before its subscriber exists is lost for good.
+    /// </summary>
     public async Task StartAsync(CancellationToken ct = default)
     {
+        Diagnostics.Log($"session: dialing {Endpoint.Label} at {Endpoint.Host}:{Endpoint.Port} ({TrustName})");
         connection = await SillConnection.ConnectAsync(Endpoint.Host, Endpoint.Port, Trust, SillConnection.SessionAlpn, identity, ct)
             .ConfigureAwait(false);
+        Diagnostics.Log($"session: connected{(connection.PeerFingerprint is { } fp ? $", TLS {connection.NegotiatedAlpn}, Mac key {Pairing.MacId.ShortName(fp)}" : ", plain")}");
         // The hello is the first message on every session connection: a Mac with a device floor
         // judges the device by it before sending anything.
         await SendRawAsync(StreamMessageKind.Hello, WireJson.Encode(MakeHello())).ConfigureAwait(false);
         _ = Task.Run(WriteAsync);
+    }
+
+    int reading;
+
+    /// <summary>Starts reading the Mac's messages (once). Call it after subscribing to the events.</summary>
+    public void StartReading()
+    {
+        if (Interlocked.Exchange(ref reading, 1) == 1 || connection is null) return;
+        Interlocked.Exchange(ref lastReceivedTicks, Stopwatch.GetTimestamp());
         // Over TLS the session is connected at its first window list (the Mac has admitted this key
         // by then); a plain door at once.
         if (Trust is Trust.Plain) MarkConnected();
         _ = Task.Run(ReadAsync);
         _ = Task.Run(TickAsync);
     }
+
+    string TrustName => Trust switch { Trust.Plain => "plain", Trust.AnyKey => "TLS, any key", _ => "TLS, pinned" };
 
     static Hello MakeHello() => new()
     {
@@ -192,8 +211,16 @@ public sealed class StreamSession : IAsyncDisposable
         return ((int)sorted[sorted.Count / 2], (int)sorted[^1]);
     }
 
+    int logged;
+
     ValueTask HandleAsync(StreamHeader header, byte[] data)
     {
+        // The first messages of a session, by kind and size: enough to see where a session stops.
+        if (logged < 12 && header.Kind is not (StreamMessageKind.Pong or StreamMessageKind.Tick))
+        {
+            logged++;
+            Diagnostics.Log($"session: received kind {(int)header.Kind} ({header.Kind}), {data.Length} bytes{(header.IsKeyframe ? ", keyframe" : "")}");
+        }
         switch (header.Kind)
         {
             case StreamMessageKind.ParameterSets:
@@ -421,6 +448,7 @@ public sealed class StreamSession : IAsyncDisposable
     async Task EndAsync(string? error)
     {
         if (Interlocked.Exchange(ref ended, 1) == 1) return;
+        Diagnostics.Log($"session: ended{(goodbye is not null ? $", goodbye \"{goodbye.Reason}\"" : "")}{(error is not null ? $", {error}" : "")}{(IsConnected ? "" : ", never connected")}");
         life.Cancel();
         foreach (var w in menuWaits.Values) w.TrySetCanceled();
         if (connection is { } c) await c.DisposeAsync().ConfigureAwait(false);

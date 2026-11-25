@@ -96,6 +96,7 @@ public class SessionTests
         session.ShareClipboard = true;
 
         await session.StartAsync();
+        session.StartReading();
         var s = await Within(host.Accepted.Task);
         Assert.True(session.IsConnected);   // a plain door is connected at once
 
@@ -165,6 +166,7 @@ public class SessionTests
         var ended = new TaskCompletionSource<SessionEnd>();
         session.Ended += e => ended.TrySetResult(e);
         await session.StartAsync();
+        session.StartReading();
         var s = await Within(host.Accepted.Task);
         var header = StreamMessage.Serialize(StreamMessageKind.WindowList, []);
         header[10] = 0x7F;   // announces ~2 GB

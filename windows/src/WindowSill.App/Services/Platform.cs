@@ -14,6 +14,33 @@ public static class AppPaths
     public static string DeviceKey => Path.Combine(Root, "device.key");
     public static string SavedMacs => Path.Combine(Root, "saved-macs.json");
     public static string Settings => Path.Combine(Root, "settings.json");
+    public static string Log => Path.Combine(Root, "connection.log");
+}
+
+/// <summary>
+/// The connection log (WindowSill.Core.Diagnostics) in %LocalAppData%\WindowSill\connection.log,
+/// started afresh at each launch: dials, TLS, the first messages' kinds and sizes, and why sessions end.
+/// </summary>
+public static class LogFile
+{
+    static readonly object gate = new();
+
+    public static void Start()
+    {
+        try
+        {
+            Directory.CreateDirectory(AppPaths.Root);
+            File.WriteAllText(AppPaths.Log, $"Window Sill {Core.Session.StreamSession.AppVersion}, {Environment.OSVersion}\n");
+        }
+        catch (IOException) { return; }
+        Core.Diagnostics.Line += line =>
+        {
+            lock (gate)
+            {
+                try { File.AppendAllText(AppPaths.Log, line + "\n"); } catch (IOException) { }
+            }
+        };
+    }
 }
 
 /// <summary>The device key at rest, sealed with DPAPI to this Windows user.</summary>

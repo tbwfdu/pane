@@ -31,6 +31,7 @@ public partial class App : Application
 
     protected override void OnLaunched(Microsoft.UI.Xaml.LaunchActivatedEventArgs args)
     {
+        LogFile.Start();
         Identity = DeviceIdentity.LoadOrCreate(AppPaths.DeviceKey, new DpapiProtector());
         RegisterLinks();
         Browser.Start();

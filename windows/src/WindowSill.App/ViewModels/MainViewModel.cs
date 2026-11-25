@@ -138,6 +138,8 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         Session?.Dispose();
         Session = new SessionViewModel(ui, s);
         IsStreaming = true;
+        // Subscribed: now the Mac's first messages have somewhere to go.
+        s.StartReading();
     }
 
     void End(StreamSession s)

@@ -95,6 +95,7 @@ public sealed class BonjourBrowser : IDisposable
         }
         if (host is null || port == 0) return;
         lock (gate) rows[id] = new DiscoveredMac(id, instance, host, port, txt);
+        Core.Diagnostics.Log($"bonjour: {instance} at {host}:{port} (addresses {string.Join(", ", addresses)}; TXT keys {string.Join(",", txt.Keys)})");
         Changed?.Invoke();
     }
 
