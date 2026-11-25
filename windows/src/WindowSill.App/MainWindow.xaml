@@ -32,7 +32,7 @@
             <TextBlock x:Name="SubtitleText" Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" />
         </Grid>
 
-        <views:ConnectView x:Name="Connect" Grid.Row="1" />
-        <views:StreamView x:Name="Stream" Grid.Row="1" Visibility="Collapsed" />
+        <views:ConnectView x:Name="ConnectScreen" Grid.Row="1" />
+        <views:StreamView x:Name="StreamScreen" Grid.Row="1" Visibility="Collapsed" />
     </Grid>
 </Window>

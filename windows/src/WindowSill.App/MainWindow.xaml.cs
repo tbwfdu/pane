@@ -25,12 +25,12 @@ public sealed partial class MainWindow : Window
         AppWindow.Resize(new Windows.Graphics.SizeInt32(1280, 840));
 
         ViewModel = new MainViewModel(DispatcherQueue, App.Identity, App.Browser);
-        Connect.ViewModel = ViewModel;
-        Stream.Host = this;
+        ConnectScreen.ViewModel = ViewModel;
+        StreamScreen.Host = this;
         ViewModel.PropertyChanged += OnViewModelChanged;
         Closed += async (_, _) =>
         {
-            Stream.Detach();
+            StreamScreen.Detach();
             await ViewModel.DisposeAsync();
         };
     }
@@ -39,9 +39,9 @@ public sealed partial class MainWindow : Window
     {
         if (e.PropertyName != nameof(MainViewModel.Session)) return;
         var session = ViewModel.Session;
-        Stream.Session = session;
-        Connect.Visibility = session is null ? Visibility.Visible : Visibility.Collapsed;
-        Stream.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
+        StreamScreen.Session = session;
+        ConnectScreen.Visibility = session is null ? Visibility.Visible : Visibility.Collapsed;
+        StreamScreen.Visibility = session is null ? Visibility.Collapsed : Visibility.Visible;
         SubtitleText.Text = session is null ? "" : session.MacName;
         if (session is not null)
             session.PropertyChanged += (_, pe) => { if (pe.PropertyName == nameof(SessionViewModel.MacName)) SubtitleText.Text = session.MacName; };
