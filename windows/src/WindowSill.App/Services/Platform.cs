@@ -158,6 +158,22 @@ public static partial class Native
 
     [LibraryImport("user32.dll")]
     public static partial nint GetForegroundWindow();
+
+    [LibraryImport("user32.dll")]
+    public static partial uint GetDpiForWindow(nint hwnd);
+}
+
+/// <summary>A window's first size, in effective pixels: scaled by its display's DPI and held within the work area.</summary>
+public static class WindowSizing
+{
+    public static void Fit(Microsoft.UI.Windowing.AppWindow window, nint hwnd, double width, double height, double maxFraction = 0.9)
+    {
+        var scale = Math.Max(1, Native.GetDpiForWindow(hwnd)) / 96.0;
+        var area = Microsoft.UI.Windowing.DisplayArea.GetFromWindowId(window.Id, Microsoft.UI.Windowing.DisplayAreaFallback.Nearest).WorkArea;
+        int w = (int)Math.Min(width * scale, area.Width * maxFraction);
+        int h = (int)Math.Min(height * scale, area.Height * maxFraction);
+        window.MoveAndResize(new Windows.Graphics.RectInt32(area.X + (area.Width - w) / 2, area.Y + (area.Height - h) / 2, w, h));
+    }
 }
 
 /// <summary>

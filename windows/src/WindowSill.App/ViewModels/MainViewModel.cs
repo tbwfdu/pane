@@ -115,6 +115,7 @@ public sealed partial class MainViewModel : ObservableObject, IAsyncDisposable
         }
         HasNoTiles = Tiles.Count == 0;
         if (HasNoTiles && !IsStreaming) Status = "Looking for Macs running Sill… Open Sill on your Mac, or add one by its address.";
+        else if (!HasNoTiles && Status.StartsWith("Looking for Macs", StringComparison.Ordinal)) Status = "Click a Mac to see its windows.";
     }
 
     void ShowPairing(PairingState state)

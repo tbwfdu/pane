@@ -23,67 +23,50 @@
                     <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <AutoSuggestBox
-                    AutomationProperties.Name="Search windows and apps"
-                    PlaceholderText="Search windows and apps"
+                    AutomationProperties.Name="Search apps on this Mac"
+                    PlaceholderText="{x:Bind views:StreamView.SearchPrompt(Session.MacName), Mode=OneWay}"
                     QueryIcon="Find"
                     Text="{x:Bind Session.SearchText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}" />
+                <!--  As the iOS drawer: "Open now" (running apps, from the window list) first, then "All apps" (the rest).  -->
                 <ScrollViewer Grid.Row="1" VerticalScrollBarVisibility="Auto">
                     <StackPanel Spacing="2">
-                        <TextBlock Margin="12,8,0,4" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Mac" />
-                        <ToggleButton
-                            HorizontalAlignment="Stretch"
-                            HorizontalContentAlignment="Left"
-                            Command="{x:Bind Session.SelectDesktopCommand, Mode=OneWay}"
-                            IsChecked="{x:Bind Session.IsDesktopActive, Mode=OneWay}"
-                            ToolTipService.ToolTip="Show the Mac’s whole desktop">
-                            <StackPanel Orientation="Horizontal" Spacing="12">
-                                <FontIcon FontSize="16" Glyph="&#xE7F4;" />
-                                <TextBlock Text="{x:Bind Session.DesktopLabel, Mode=OneWay}" />
-                            </StackPanel>
-                        </ToggleButton>
-
-                        <TextBlock Margin="12,16,0,4" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Open windows" />
+                        <TextBlock Margin="12,8,0,4" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource BodyStrongTextBlockStyle}" Text="Open now" Visibility="{x:Bind views:Ui.Show(Session.HasOpenApps), Mode=OneWay}" />
                         <ListView
                             IsItemClickEnabled="True"
-                            ItemClick="OnWindowClick"
-                            ItemsSource="{x:Bind Session.FilteredWindows, Mode=OneWay}"
+                            ItemClick="OnOpenAppClick"
+                            ItemsSource="{x:Bind Session.OpenApps, Mode=OneWay}"
                             SelectionMode="None">
                             <ListView.ItemTemplate>
-                                <DataTemplate x:DataType="vm:WindowItemViewModel">
-                                    <Grid Padding="0,6" ColumnSpacing="10" AutomationProperties.Name="{x:Bind Title, Mode=OneWay}">
+                                <DataTemplate x:DataType="vm:OpenAppViewModel">
+                                    <Grid
+                                        Margin="-8,0"
+                                        Padding="8,6"
+                                        AutomationProperties.Name="{x:Bind Name, Mode=OneWay}"
+                                        Background="{x:Bind views:StreamView.Chip(IsActive), Mode=OneWay}"
+                                        ColumnSpacing="12"
+                                        CornerRadius="{StaticResource ControlCornerRadius}">
                                         <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="72" />
+                                            <ColumnDefinition Width="32" />
                                             <ColumnDefinition Width="*" />
+                                            <ColumnDefinition Width="Auto" />
                                         </Grid.ColumnDefinitions>
                                         <Grid.ContextFlyout>
-                                            <MenuFlyout>
-                                                <MenuFlyoutItem Click="OnCloseWindow" Tag="{x:Bind}" Text="Close">
-                                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE711;" /></MenuFlyoutItem.Icon>
-                                                </MenuFlyoutItem>
-                                                <MenuFlyoutItem Click="OnMinimizeWindow" Tag="{x:Bind}" Text="Minimize">
-                                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE921;" /></MenuFlyoutItem.Icon>
-                                                </MenuFlyoutItem>
-                                                <MenuFlyoutItem Click="OnFullScreenWindow" Tag="{x:Bind}" Text="Full Screen on the Mac">
-                                                    <MenuFlyoutItem.Icon><FontIcon Glyph="&#xE740;" /></MenuFlyoutItem.Icon>
-                                                </MenuFlyoutItem>
-                                            </MenuFlyout>
+                                            <MenuFlyout Opening="OnOpenAppMenuOpening" />
                                         </Grid.ContextFlyout>
-                                        <Border Height="44" Background="{ThemeResource ControlFillColorSecondaryBrush}" CornerRadius="{StaticResource ControlCornerRadius}">
-                                            <Image Source="{x:Bind Thumbnail, Mode=OneWay}" Stretch="UniformToFill" />
+                                        <Border Width="32" Height="32" Background="{ThemeResource ControlFillColorSecondaryBrush}" CornerRadius="8">
+                                            <Grid>
+                                                <TextBlock HorizontalAlignment="Center" VerticalAlignment="Center" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind Initials, Mode=OneWay}" />
+                                                <Image Source="{x:Bind Icon, Mode=OneWay}" />
+                                            </Grid>
                                         </Border>
-                                        <StackPanel Grid.Column="1" VerticalAlignment="Center">
-                                            <TextBlock Text="{x:Bind Title, Mode=OneWay}" TextTrimming="CharacterEllipsis" FontWeight="{x:Bind views:StreamView.Weight(IsActive), Mode=OneWay}" />
-                                            <StackPanel Orientation="Horizontal" Spacing="6">
-                                                <Image Width="14" Height="14" Source="{x:Bind Icon, Mode=OneWay}" />
-                                                <TextBlock Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind AppName, Mode=OneWay}" />
-                                            </StackPanel>
-                                        </StackPanel>
+                                        <TextBlock Grid.Column="1" VerticalAlignment="Center" Text="{x:Bind Name, Mode=OneWay}" TextTrimming="CharacterEllipsis" />
+                                        <TextBlock Grid.Column="2" VerticalAlignment="Center" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource CaptionTextBlockStyle}" Text="{x:Bind WindowCount, Mode=OneWay}" />
                                     </Grid>
                                 </DataTemplate>
                             </ListView.ItemTemplate>
                         </ListView>
 
-                        <TextBlock Margin="12,16,0,4" Style="{StaticResource BodyStrongTextBlockStyle}" Text="All apps" />
+                        <TextBlock Margin="12,16,0,4" Foreground="{ThemeResource TextFillColorSecondaryBrush}" Style="{StaticResource BodyStrongTextBlockStyle}" Text="All apps" Visibility="{x:Bind views:Ui.Show(Session.HasClosedApps), Mode=OneWay}" />
                         <ListView
                             IsItemClickEnabled="True"
                             ItemClick="OnAppClick"
@@ -91,8 +74,8 @@
                             SelectionMode="None">
                             <ListView.ItemTemplate>
                                 <DataTemplate x:DataType="vm:AppItemViewModel">
-                                    <StackPanel Padding="0,4" Orientation="Horizontal" Spacing="10" AutomationProperties.Name="{x:Bind Name}">
-                                        <Image Width="20" Height="20" Source="{x:Bind Icon, Mode=OneWay}" />
+                                    <StackPanel Padding="0,6" Orientation="Horizontal" Spacing="12" AutomationProperties.Name="{x:Bind Name}">
+                                        <Image Width="32" Height="32" Source="{x:Bind Icon, Mode=OneWay}" />
                                         <TextBlock VerticalAlignment="Center" Text="{x:Bind Name}" TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </DataTemplate>
@@ -128,15 +111,28 @@
             <Grid Padding="4,0,8,6" ColumnSpacing="4">
                 <Grid.ColumnDefinitions>
                     <ColumnDefinition Width="Auto" />
+                    <ColumnDefinition Width="Auto" />
                     <ColumnDefinition Width="*" />
                     <ColumnDefinition Width="Auto" />
                 </Grid.ColumnDefinitions>
+                <ToggleButton
+                    Grid.Column="1"
+                    Margin="0,0,4,0"
+                    AutomationProperties.Name="Show the Mac’s whole desktop"
+                    Command="{x:Bind Session.SelectDesktopCommand, Mode=OneWay}"
+                    IsChecked="{x:Bind Session.IsDesktopActive, Mode=OneWay}"
+                    ToolTipService.ToolTip="The Mac’s whole desktop">
+                    <StackPanel Orientation="Horizontal" Spacing="8">
+                        <FontIcon FontSize="14" Glyph="&#xE7F4;" />
+                        <TextBlock Text="{x:Bind Session.DesktopLabel, Mode=OneWay}" />
+                    </StackPanel>
+                </ToggleButton>
                 <Button AutomationProperties.Name="Show or hide the sidebar" Click="OnTogglePane" Style="{StaticResource MenuTitleButtonStyle}" ToolTipService.ToolTip="Sidebar">
                     <FontIcon FontSize="16" Glyph="&#xE700;" />
                 </Button>
                 <ListView
                     x:Name="Strip"
-                    Grid.Column="1"
+                    Grid.Column="2"
                     IsItemClickEnabled="True"
                     ItemClick="OnWindowClick"
                     ItemsSource="{x:Bind Session.Windows, Mode=OneWay}"
@@ -165,7 +161,7 @@
                         </DataTemplate>
                     </ListView.ItemTemplate>
                 </ListView>
-                <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2">
+                <StackPanel Grid.Column="3" Orientation="Horizontal" Spacing="2">
                     <Button AutomationProperties.Name="Paste this PC’s clipboard on the Mac" Click="OnPaste" IsEnabled="{x:Bind Session.CanPaste, Mode=OneWay}" Style="{StaticResource MenuTitleButtonStyle}" ToolTipService.ToolTip="Paste on the Mac">
                         <FontIcon FontSize="16" Glyph="&#xE77F;" />
                     </Button>
@@ -216,8 +212,8 @@
                 </StackPanel>
             </Grid>
 
-            <!--  The streamed app's menu bar, read from the Mac: one quiet button per menu.  -->
-            <ScrollViewer Grid.Row="1" Padding="8,0,8,4" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
+            <!--  The streamed app’s menu bar, read from the Mac: one quiet button per menu. A fixed height, so the picture below never moves as menus come and go.  -->
+            <ScrollViewer Grid.Row="1" Height="38" Padding="8,0,8,4" HorizontalScrollBarVisibility="Hidden" HorizontalScrollMode="Enabled" VerticalScrollMode="Disabled">
                 <StackPanel x:Name="MenuBar" Orientation="Horizontal" Spacing="0" />
             </ScrollViewer>
 

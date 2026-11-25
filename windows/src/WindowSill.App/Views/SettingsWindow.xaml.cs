@@ -21,6 +21,6 @@ public sealed partial class SettingsWindow : Window
         ExtendsContentIntoTitleBar = true;
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "WindowSill.ico"));
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(860, 900));
+        Services.WindowSizing.Fit(AppWindow, WinRT.Interop.WindowNative.GetWindowHandle(this), 900, 960);
     }
 }

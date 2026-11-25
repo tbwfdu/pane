@@ -95,6 +95,7 @@ public sealed partial class StreamView : UserControl
             session = value;
             Bindings.Update();
             MenuBar.Children.Clear();
+            builtMenus = null;
             CursorImage.Visibility = Visibility.Collapsed;
             MacPointerDot.Visibility = Visibility.Collapsed;
             if (session is null)
@@ -299,10 +300,18 @@ public sealed partial class StreamView : UserControl
 
     // MARK: The Mac's menus
 
+    string? builtMenus;
+
     void BuildMenuBar()
     {
+        // The Mac sends the top level again with every new version; rebuild only when what shows changed.
+        var top = session?.TopMenu;
+        var shape = top is null ? null : $"{top.Version}|{top.App}|{top.Stale}|{top.Note}|" +
+            string.Join("|", (top.Menus ?? []).Select(m => $"{m.Id}:{m.Title}:{m.Enabled}"));
+        if (shape == builtMenus) return;
+        builtMenus = shape;
         MenuBar.Children.Clear();
-        if (session?.TopMenu is not { } top) return;
+        if (top is null) return;
         if (top.App is { Length: > 0 } app)
             MenuBar.Children.Add(new TextBlock { Text = app, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(10, 0, 6, 0) });
         foreach (var item in top.Menus ?? [])
@@ -374,14 +383,39 @@ public sealed partial class StreamView : UserControl
         Surface.Focus(FocusState.Programmatic);
     }
 
+    void OnOpenAppClick(object sender, ItemClickEventArgs e)
+    {
+        if (e.ClickedItem is OpenAppViewModel a) session?.ShowAppCommand.Execute(a);
+        Surface.Focus(FocusState.Programmatic);
+    }
+
+    /// <summary>Right-click on an open app: each of its windows, to show, close, minimize or make full screen.</summary>
+    void OnOpenAppMenuOpening(object? sender, object e)
+    {
+        if (sender is not MenuFlyout menu || (menu.Target as FrameworkElement)?.DataContext is not OpenAppViewModel app) return;
+        menu.Items.Clear();
+        foreach (var w in app.AppWindows)
+        {
+            var sub = new MenuFlyoutSubItem { Text = w.Title };
+            void Add(string text, string glyph, Action act)
+            {
+                var item = new MenuFlyoutItem { Text = text, Icon = new FontIcon { Glyph = glyph } };
+                item.Click += (_, _) => act();
+                sub.Items.Add(item);
+            }
+            Add("Show", "\uE8A7", () => session?.SelectWindowCommand.Execute(w));
+            Add("Close", "\uE711", () => session?.CloseWindowCommand.Execute(w));
+            Add("Minimize", "\uE921", () => session?.MinimizeWindowCommand.Execute(w));
+            Add("Full Screen on the Mac", "\uE740", () => session?.FullScreenWindowCommand.Execute(w));
+            menu.Items.Add(sub);
+        }
+    }
+
     void OnAppClick(object sender, ItemClickEventArgs e)
     {
         if (e.ClickedItem is AppItemViewModel a) session?.LaunchCommand.Execute(a);
     }
 
-    void OnCloseWindow(object sender, RoutedEventArgs e) => session?.CloseWindowCommand.Execute((sender as FrameworkElement)?.Tag);
-    void OnMinimizeWindow(object sender, RoutedEventArgs e) => session?.MinimizeWindowCommand.Execute((sender as FrameworkElement)?.Tag);
-    void OnFullScreenWindow(object sender, RoutedEventArgs e) => session?.FullScreenWindowCommand.Execute((sender as FrameworkElement)?.Tag);
     void OnTogglePane(object sender, RoutedEventArgs e) => Split.IsPaneOpen = !Split.IsPaneOpen;
     void OnPaste(object sender, RoutedEventArgs e) { session?.PasteCommand.Execute(null); Surface.Focus(FocusState.Programmatic); }
     void OnGesture(object sender, RoutedEventArgs e) => session?.GestureCommand.Execute((sender as FrameworkElement)?.Tag as string);
@@ -406,6 +440,8 @@ public sealed partial class StreamView : UserControl
     }
 
     // MARK: x:Bind helpers
+
+    public static string SearchPrompt(string? mac) => string.IsNullOrEmpty(mac) ? "Search apps" : $"Search apps on {mac}";
 
     public static Windows.UI.Text.FontWeight Weight(bool active) => active ? FontWeights.SemiBold : FontWeights.Normal;
 

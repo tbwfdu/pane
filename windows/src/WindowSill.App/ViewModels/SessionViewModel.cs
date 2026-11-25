@@ -23,6 +23,23 @@ public sealed partial class WindowItemViewModel(WindowInfo info) : ObservableObj
     partial void OnInfoChanged(WindowInfo value) { OnPropertyChanged(nameof(Title)); OnPropertyChanged(nameof(AppName)); }
 }
 
+/// <summary>
+/// A running app in the sidebar's "Open now", grouped from the window list as the iOS drawer groups
+/// it: its icon, name and window count; a click shows its first window, or its next one while it shows.
+/// </summary>
+public sealed partial class OpenAppViewModel(string bundleId) : ObservableObject
+{
+    public string BundleId { get; } = bundleId;
+    [ObservableProperty] public partial string Name { get; set; } = "";
+    [ObservableProperty] public partial ImageSource? Icon { get; set; }
+    [ObservableProperty] public partial bool IsActive { get; set; }
+    [ObservableProperty] public partial IReadOnlyList<WindowItemViewModel> AppWindows { get; set; } = [];
+    [ObservableProperty] public partial string WindowCount { get; set; } = "";
+    /// <summary>The first letters of the name, while the Mac has not sent an icon.</summary>
+    public string Initials => Name.Length >= 2 ? Name[..2] : Name;
+    partial void OnNameChanged(string value) => OnPropertyChanged(nameof(Initials));
+}
+
 /// <summary>An installed app on the Mac, for the sidebar's All apps.</summary>
 public sealed partial class AppItemViewModel(AppInfo info) : ObservableObject
 {
@@ -47,14 +64,19 @@ public sealed partial class SessionViewModel : ObservableObject, IDisposable
 
     public ObservableCollection<WindowItemViewModel> Windows { get; } = [];
     public ObservableCollection<AppItemViewModel> Apps { get; } = [];
-    public ObservableCollection<WindowItemViewModel> FilteredWindows { get; } = [];
+    /// <summary>"Open now": running apps, in the window list's order (the iOS drawer's first section).</summary>
+    public ObservableCollection<OpenAppViewModel> OpenApps { get; } = [];
+    /// <summary>"All apps": installed apps that are not running, by name.</summary>
     public ObservableCollection<AppItemViewModel> FilteredApps { get; } = [];
+    readonly Dictionary<string, OpenAppViewModel> openApps = [];
 
     [ObservableProperty] public partial string MacName { get; set; }
     [ObservableProperty] public partial StreamSource Active { get; set; } = StreamSource.NoneSource;
     [ObservableProperty] public partial bool IsDesktopActive { get; set; }
     [ObservableProperty] public partial string DesktopLabel { get; set; } = "Desktop";
     [ObservableProperty] public partial string SearchText { get; set; } = "";
+    [ObservableProperty] public partial bool HasOpenApps { get; set; }
+    [ObservableProperty] public partial bool HasClosedApps { get; set; }
     [ObservableProperty] public partial bool IsConnected { get; set; }
 
     // The cover over the picture: connecting, waiting for a picture, a locked Mac.
@@ -115,12 +137,17 @@ public sealed partial class SessionViewModel : ObservableObject, IDisposable
             icons[bundle] = img;
             foreach (var w in Windows.Where(w => w.Info.BundleId == bundle)) w.Icon = img;
             foreach (var a in Apps.Where(a => a.Info.BundleId == bundle)) a.Icon = img;
+            if (openApps.TryGetValue(bundle, out var open)) open.Icon = img;
         });
         session.AppsReceived += apps => ui.TryEnqueue(() =>
         {
-            Apps.Clear();
-            foreach (var a in apps.OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase))
-                Apps.Add(new AppItemViewModel(a) { Icon = icons.GetValueOrDefault(a.BundleId) });
+            // The same app keeps its item (and its icon); only new and removed apps change the list.
+            var existing = Apps.ToDictionary(a => a.Info.BundleId);
+            var wanted = apps.DistinctBy(a => a.BundleId).OrderBy(a => a.Name, StringComparer.CurrentCultureIgnoreCase)
+                .Select(a => existing.TryGetValue(a.BundleId, out var item) && item.Info == a ? item
+                             : new AppItemViewModel(a) { Icon = icons.GetValueOrDefault(a.BundleId) })
+                .ToList();
+            Apps.SyncTo(wanted);
             Filter();
         });
         session.CursorShapeReceived += shape => ui.TryEnqueue(async () =>
@@ -209,10 +236,27 @@ public sealed partial class SessionViewModel : ObservableObject, IDisposable
     {
         var q = SearchText.Trim();
         bool Match(string s) => q.Length == 0 || s.Contains(q, StringComparison.CurrentCultureIgnoreCase);
-        FilteredWindows.Clear();
-        foreach (var w in Windows.Where(w => Match(w.Title) || Match(w.AppName))) FilteredWindows.Add(w);
-        FilteredApps.Clear();
-        foreach (var a in Apps.Where(a => Match(a.Name))) FilteredApps.Add(a);
+        // Running apps grouped from the window list, kept in its order; each keeps its item across lists.
+        var groups = Windows.GroupBy(w => w.Info.BundleId).ToList();
+        var activeBundle = Active is StreamSource.Window aw ? Windows.FirstOrDefault(w => w.Id == aw.Id)?.Info.BundleId : null;
+        foreach (var gone in openApps.Keys.Except(groups.Select(g => g.Key)).ToList()) openApps.Remove(gone);
+        var wantedOpen = new List<OpenAppViewModel>();
+        foreach (var g in groups)
+        {
+            if (!openApps.TryGetValue(g.Key, out var app))
+                openApps[g.Key] = app = new OpenAppViewModel(g.Key) { Icon = icons.GetValueOrDefault(g.Key) };
+            var windows = g.ToList();
+            app.Name = windows[0].AppName;
+            if (!app.AppWindows.SequenceEqual(windows)) app.AppWindows = windows;
+            app.WindowCount = windows.Count == 1 ? "1 window" : $"{windows.Count} windows";
+            app.IsActive = g.Key == activeBundle;
+            if (Match(app.Name)) wantedOpen.Add(app);
+        }
+        OpenApps.SyncTo(wantedOpen);
+        HasOpenApps = OpenApps.Count > 0;
+        var running = groups.Select(g => g.Key).ToHashSet();
+        FilteredApps.SyncTo(Apps.Where(a => !running.Contains(a.Info.BundleId) && Match(a.Name)).ToList());
+        HasClosedApps = FilteredApps.Count > 0;
     }
 
     partial void OnTextScalePositionChanged(double value)
@@ -242,6 +286,17 @@ public sealed partial class SessionViewModel : ObservableObject, IDisposable
     {
         var list = Model.LastList;
         return DesktopButton.For(list?.DesktopDisplays, list?.DesktopDisplay, IsDesktopActive).Steps ? Model.NextDisplay() : Model.Select(StreamSource.DesktopSource);
+    }
+
+    /// <summary>An open app: its first window, or the next one while one of its windows shows (the iOS drawer's `show`).</summary>
+    [RelayCommand]
+    Task ShowApp(OpenAppViewModel? app)
+    {
+        if (app is null || app.AppWindows.Count == 0) return Task.CompletedTask;
+        var target = app.AppWindows[0];
+        if (Active is StreamSource.Window w && app.AppWindows.ToList().FindIndex(x => x.Id == w.Id) is int i and >= 0)
+            target = app.AppWindows[(i + 1) % app.AppWindows.Count];
+        return Model.Select(StreamSource.OfWindow(target.Id));
     }
 
     [RelayCommand]

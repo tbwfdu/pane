@@ -22,7 +22,8 @@ public sealed partial class MainWindow : Window
         SetTitleBar(AppTitleBar);
         AppWindow.SetIcon(Path.Combine(AppContext.BaseDirectory, "Assets", "WindowSill.ico"));
         AppWindow.TitleBar.PreferredHeightOption = TitleBarHeightOption.Tall;
-        AppWindow.Resize(new Windows.Graphics.SizeInt32(1280, 840));
+        // 1440 × 920 effective pixels, centred, within 90% of the display's work area.
+        Services.WindowSizing.Fit(AppWindow, Hwnd, 1440, 920);
 
         ViewModel = new MainViewModel(DispatcherQueue, App.Identity, App.Browser);
         ConnectScreen.ViewModel = ViewModel;
