@@ -56,7 +56,7 @@ struct PopOutApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var body: some Scene {
-        WindowGroup("Window Sill") {
+        WindowGroup("Peep") {
             if let request = PopOutLaunch.request { PopOutWindow(request: request) }
         }
         .defaultSize(width: 900, height: 640)

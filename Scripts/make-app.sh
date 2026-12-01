@@ -1,7 +1,7 @@
 #!/bin/zsh
-# Builds Window Sill.app from the Swift package and signs it.
+# Builds Peep.app from the Swift package and signs it.
 #
-#   Scripts/make-app.sh             build .build/Window Sill.app (release)
+#   Scripts/make-app.sh             build .build/Peep.app (release)
 #   Scripts/make-app.sh --debug     debug build
 #   Scripts/make-app.sh --install   also copy it to /Applications
 #   Scripts/make-app.sh --open      also open it
@@ -26,7 +26,7 @@ done
 swift build -c "$config" --product WindowSill
 bin="$(swift build -c "$config" --show-bin-path)/WindowSill"
 
-app=".build/Window Sill.app"
+app=".build/Peep.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$bin" "$app/Contents/MacOS/WindowSill"
@@ -54,9 +54,9 @@ fi
 echo "Built: $app"
 
 if (( install )); then
-  rm -rf "/Applications/Window Sill.app"
-  cp -R "$app" "/Applications/Window Sill.app"
-  app="/Applications/Window Sill.app"
+  rm -rf "/Applications/Peep.app"
+  cp -R "$app" "/Applications/Peep.app"
+  app="/Applications/Peep.app"
   echo "Installed: $app"
 fi
 if (( open_after )); then open "$app"; fi

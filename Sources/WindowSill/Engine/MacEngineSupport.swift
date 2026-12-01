@@ -75,7 +75,7 @@ final class DeviceIdleTimer {
         if hold {
             IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
                                         IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                        "Window Sill is showing a Mac's picture" as CFString, &assertion)
+                                        "Peep is showing a Mac's picture" as CFString, &assertion)
         } else if assertion != 0 {
             IOPMAssertionRelease(assertion)
             assertion = 0

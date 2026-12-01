@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// A short tour of Window Sill's controls, the first time a Mac's picture shows and again after an
+/// A short tour of Peep's controls, the first time a Mac's picture shows and again after an
 /// update that adds controls (Stream › Take the Tour shows it any time). The Mac's counterpart of the
 /// iOS client's card tour (TourPolicy, TourOverlay upstream), written for a mouse and a keyboard.
 struct WelcomeTour: View {
@@ -21,7 +21,7 @@ struct WelcomeTour: View {
             row("magnifyingglass", "Apps", "Search the Mac's apps and open any of them (⌃⌥⌘A).")
             row("desktopcomputer", "Desktop", "Shows the whole screen. With more than one display, click again for the next (⌃⌥⌘D).")
             row("textformat.size", "Aa", "Sets the text size: the Mac resizes the window so its text shows at that size here.")
-            row("cursorarrow.click.2", "Mouse and keyboard", "Click, scroll and type in the picture as on the Mac itself. ⌘ shortcuts go to the Mac; ⌃⌥⌘ shortcuts stay Window Sill's.")
+            row("cursorarrow.click.2", "Mouse and keyboard", "Click, scroll and type in the picture as on the Mac itself. ⌘ shortcuts go to the Mac; ⌃⌥⌘ shortcuts stay Peep's.")
             row("hand.pinch", "Zoom", "Pinch on the trackpad to zoom the picture; double-tap with two fingers to go back.")
             row("filemenu.and.selection", "Menus", "The streamed app's menus are in the menu bar, under its name, and behind Menus in the bar.")
             row("doc.on.clipboard", "Clipboard", "Text copied on the Mac is ready to paste here. Copy here and click Paste to send it there.")

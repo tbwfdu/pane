@@ -1,4 +1,4 @@
-# Window Sill
+# Peep
 
 A native macOS client for [Sill](https://github.com/Saffsanity/sill). It shows any window from
 another Mac, or its whole desktop, in a window on this Mac, and sends your mouse, trackpad and
@@ -24,7 +24,7 @@ swift package resolve
 Scripts/make-app.sh --open
 ```
 
-`make-app.sh` builds `.build/Window Sill.app`, signs it with your Apple Development identity if you
+`make-app.sh` builds `.build/Peep.app`, signs it with your Apple Development identity if you
 have one (ad hoc otherwise), and with `--install` copies it to /Applications. The app icon is drawn in code
 (`Packaging/Icon/make-icon.swift`); `Scripts/make-icon.sh` redraws it and rebuilds `Packaging/AppIcon.icns`. `swift test` runs the
 unit tests.
@@ -39,25 +39,25 @@ again for access to it.
 ## Using it
 
 1. On the host Mac, open Sill for Mac.
-2. Its tile appears in Window Sill's connect screen (Bonjour). Click it.
-3. The first time, the host shows a 12-digit code: type it in Window Sill. A `sill://pair` link
+2. Its tile appears in Peep's connect screen (Bonjour). Click it.
+3. The first time, the host shows a 12-digit code: type it in Peep. A `sill://pair` link
    also works, opened or pasted.
 
 Each window is its own session (File › New Window for a second Mac or a second window of one Mac).
 
 ## What maps to what
 
-| Sill for iPhone and iPad | Window Sill |
+| Sill for iPhone and iPad | Peep |
 | --- | --- |
 | Touch, Pencil, on-screen trackpad | This Mac's mouse and trackpad, with real scroll phases and momentum |
-| Hardware keyboard (HID usages, key repeat, input methods) | This Mac's keyboard, the same way; ⌘ shortcuts go to the host, ⌃⌥⌘ shortcuts stay Window Sill's (Mac › Send ⌘ Shortcuts to Mac) |
+| Hardware keyboard (HID usages, key repeat, input methods) | This Mac's keyboard, the same way; ⌘ shortcuts go to the host, ⌃⌥⌘ shortcuts stay Peep's (Mac › Send ⌘ Shortcuts to Mac) |
 | Window strip, hold for traffic lights, drag to reorder | Same strip; lights on hover, right-click menu, drag to reorder |
 | Apps drawer, Desktop (multi-display stepping), Aa text size | A searchable sidebar of the Desktop, open windows, favourite apps (this Mac's own, per host) and every app; Desktop always first in the window strip; the streamed app's menus and Aa as one glass button at the strip's right end, right above the stream; Settings pinned to the bottom of the sidebar opens the Settings window |
 | Mac menus in the iPad menu bar or behind Menus | The app's menus in this Mac's menu bar, under the app's name, and behind Menus |
 | Three-finger gestures | Mac › Trackpad Gestures (macOS keeps three-finger swipes for itself) |
 | Pinch to zoom the picture | Trackpad pinch, smart zoom, View › Zoom In/Out/Actual Size |
 | Settings panel | A Settings window (⌘,, or Settings at the bottom of the sidebar) for the session used last: all host settings, This Mac's own switches |
-| Clipboard both ways, Paste chip | Same; Window Sill never reads this Mac's clipboard until you click Paste |
+| Clipboard both ways, Paste chip | Same; Peep never reads this Mac's clipboard until you click Paste |
 | Mac's sound (beta) | Plays on this Mac's default output, following device changes |
 | Auto-lock held off while streaming | Display sleep held off while a visible window streams |
 | Picture in Picture | View › Float on Top |
@@ -86,4 +86,4 @@ change to `iOSClient/` files that `Engine/` mirrors.
 
 ## License
 
-Apache License 2.0. Window Sill includes code from Sill, Copyright 2026 Noah Saffer; see `NOTICE`.
+Apache License 2.0. Peep includes code from Sill, Copyright 2026 Noah Saffer; see `NOTICE`.

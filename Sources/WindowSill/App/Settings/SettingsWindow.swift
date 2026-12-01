@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Window Sill's Settings window: the Settings panel (HostSettingsPanel) for the session whose window
+/// Peep's Settings window: the Settings panel (HostSettingsPanel) for the session whose window
 /// was used last (SessionRegistry.current), or why there is nothing to set. Each window is its own
 /// session, so the title names the Mac.
 struct SettingsWindow: View {
@@ -20,7 +20,7 @@ struct SettingsWindow: View {
 
     private var notConnected: some View {
         NotConnected(title: "No Mac Connected",
-                     detail: "Connect to a Mac in a Window Sill window to change its settings here.")
+                     detail: "Connect to a Mac in a Peep window to change its settings here.")
     }
 }
 

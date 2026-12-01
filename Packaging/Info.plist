@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleName</key>
-	<string>Window Sill</string>
+	<string>Peep</string>
 	<key>CFBundleDisplayName</key>
-	<string>Window Sill</string>
+	<string>Peep</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleExecutable</key>

@@ -10,13 +10,13 @@ enum WindowSillMain {
     }
 }
 
-/// Window Sill: Sill's client, as a Mac app. Each window is its own session with its own StreamClient,
+/// Peep: Sill's client, as a Mac app. Each window is its own session with its own StreamClient,
 /// as each window of Sill on iPad is: two windows can show two Macs, or two windows of one Mac.
 struct WindowSillApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var body: some Scene {
-        WindowGroup("Window Sill", id: "session") {
+        WindowGroup("Peep", id: "session") {
             SessionWindow()
         }
         .defaultSize(width: 1280, height: 860)
