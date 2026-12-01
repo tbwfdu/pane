@@ -51,9 +51,12 @@ struct PopOutWindow: View {
                 VStack(spacing: 14) {
                     if loading { ProgressView().controlSize(.large) }
                     Text(line)
-                        .foregroundStyle(.secondary)
+                        .foregroundStyle(.white.opacity(0.7))
                         .multilineTextAlignment(.center)
                 }
+                // Always on black: drawn for a dark background, whatever the Mac's appearance (in Light the
+                // secondary grey and the spinner are dark, and vanish).
+                .environment(\.colorScheme, .dark)
                 .padding(24)
                 .allowsHitTesting(false)
             }
@@ -89,15 +92,18 @@ struct PopOutWindow: View {
     private var cover: String? {
         guard client.lockShade == nil else { return nil }
         if !client.connected { return client.status }
-        if !client.windows.contains(where: { $0.id == request.windowID }) {
-            return client.active == .none
-                ? "\(request.appName) has no window like this on \(client.macName.isEmpty ? "the Mac" : client.macName) now."
-                : nil
+        let mac = client.macName.isEmpty ? "the Mac" : client.macName
+        let listed = client.windows.contains(where: { $0.id == request.windowID })
+        if client.active == .window(request.windowID) {
+            // Streaming: the cover stays until the first picture has been decoded.
+            return client.videoSize == .zero ? "Opening \(request.appName)…" : nil
         }
-        return client.active == .window(request.windowID) ? nil : "Opening \(request.appName)…"
+        if !listed, client.active == .none { return "\(request.appName) has no window like this on \(mac) now." }
+        return "Opening \(request.appName)…"
     }
 
-    /// The cover's words are about something still coming: the connection, or the window's first picture.
+    /// The cover's words are about something still coming (the connection, the window's first picture),
+    /// not something gone.
     private var loading: Bool {
         !client.connected || client.active != .none || client.windows.contains(where: { $0.id == request.windowID })
     }
