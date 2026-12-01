@@ -21,6 +21,7 @@ struct WindowSillApp: App {
             if let request { PopOutWindow(request: request) }
         }
         .defaultSize(width: 900, height: 640)
+        .windowToolbarStyle(.unified)
 
         // The host's settings and this Mac's own, for the session used last (⌘, or the toolbar).
         Settings {

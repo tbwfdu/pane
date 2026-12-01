@@ -48,14 +48,20 @@ struct PopOutWindow: View {
             StreamInput(client: client, zoom: zoom)
             LockedMacShade(client: client)
             if let line = cover {
-                Text(line)
-                    .foregroundStyle(.secondary)
-                    .multilineTextAlignment(.center)
-                    .padding(24)
-                    .allowsHitTesting(false)
+                VStack(spacing: 14) {
+                    if loading { ProgressView().controlSize(.large) }
+                    Text(line)
+                        .foregroundStyle(.secondary)
+                        .multilineTextAlignment(.center)
+                }
+                .padding(24)
+                .allowsHitTesting(false)
             }
         }
         .clipped()
+        // The title bar is clear, as the main window's is: black behind it, the picture below it.
+        .background(Color.black.ignoresSafeArea())
+        .modifier(ClearTitleBar())
         .frame(minWidth: 240, minHeight: 160)
         .navigationTitle(title)
         .background(WindowAccessor { window in
@@ -83,10 +89,17 @@ struct PopOutWindow: View {
     private var cover: String? {
         guard client.lockShade == nil else { return nil }
         if !client.connected { return client.status }
-        if client.active == .none, !client.windows.contains(where: { $0.id == request.windowID }) {
-            return "\(request.appName) has no window like this on \(client.macName.isEmpty ? "the Mac" : client.macName) now."
+        if !client.windows.contains(where: { $0.id == request.windowID }) {
+            return client.active == .none
+                ? "\(request.appName) has no window like this on \(client.macName.isEmpty ? "the Mac" : client.macName) now."
+                : nil
         }
-        return nil
+        return client.active == .window(request.windowID) ? nil : "Opening \(request.appName)…"
+    }
+
+    /// The cover's words are about something still coming: the connection, or the window's first picture.
+    private var loading: Bool {
+        !client.connected || client.active != .none || client.windows.contains(where: { $0.id == request.windowID })
     }
 
     /// Connects this session to the request's Mac: its row on this network when one is listed within
