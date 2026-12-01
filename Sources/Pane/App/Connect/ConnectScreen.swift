@@ -196,7 +196,10 @@ struct ConnectScreen: View {
                     .padding(.top, 4)
                     .transition(reduceMotion ? .opacity : .opacity.combined(with: .move(edge: .top)))
             } else {
-                rows
+                // A floor on the list's height: the column is centred, so without one the title and
+                // the Show as switch drift up when the first Mac turns up.
+                VStack(alignment: .leading, spacing: 8) { rows }
+                    .frame(minHeight: 240, alignment: .top)
             }
         }
     }
@@ -417,16 +420,9 @@ struct ConnectScreen: View {
                 Text("Needs the free Sill app on the Mac you connect to.")
                     .foregroundStyle(ConnectPalette.muted)
                     .fixedSize(horizontal: false, vertical: true)
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 0) { downloadLink; linkSeparator; supportAndPrivacy }
-                    VStack(alignment: .leading, spacing: 4) { downloadLink; supportAndPrivacy }
-                }
+                downloadLink
             }
             Spacer(minLength: 0)
-            if let version = VersionLabel.shown {
-                VersionLine(label: version)
-                    .accessibilitySortPriority(-1)
-            }
         }
         .accessibilityElement(children: .contain)
         .font(.footnote)
@@ -435,21 +431,6 @@ struct ConnectScreen: View {
 
     private var downloadLink: some View {
         footerLink("Get it at \(SillLinks.siteName)", to: SillLinks.download)
-    }
-
-    private var supportAndPrivacy: some View {
-        HStack(spacing: 0) {
-            footerLink("Support", to: SillLinks.support)
-            linkSeparator
-            footerLink("Privacy Policy", to: SillLinks.privacy)
-        }
-    }
-
-    /// The dot between two links on a line. VoiceOver skips it.
-    private var linkSeparator: some View {
-        Text(" \u{00B7} ")
-            .foregroundStyle(ConnectPalette.muted)
-            .accessibilityHidden(true)
     }
 
     private func footerLink(_ title: String, to url: URL) -> some View {
