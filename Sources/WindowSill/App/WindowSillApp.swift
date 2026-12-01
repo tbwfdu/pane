@@ -2,9 +2,16 @@ import AppKit
 import SwiftUI
 import StreamProtocol
 
+/// The app, or a pop-out's own process (`PopOutLaunch`): each popped-out window has a Dock icon of its own.
+@main
+enum WindowSillMain {
+    static func main() {
+        if PopOutLaunch.request != nil { PopOutApp.main() } else { WindowSillApp.main() }
+    }
+}
+
 /// Window Sill: Sill's client, as a Mac app. Each window is its own session with its own StreamClient,
 /// as each window of Sill on iPad is: two windows can show two Macs, or two windows of one Mac.
-@main
 struct WindowSillApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
@@ -15,13 +22,6 @@ struct WindowSillApp: App {
         .defaultSize(width: 1280, height: 860)
         .windowToolbarStyle(.unified)
         .commands { SessionCommands() }
-
-        // One Mac window alone (a thumbnail's Pop Out): its own session, with no sidebar or strip.
-        WindowGroup("Window Sill", id: "popout", for: PopOutRequest.self) { $request in
-            if let request { PopOutWindow(request: request) }
-        }
-        .defaultSize(width: 900, height: 640)
-        .windowToolbarStyle(.unified)
 
         // The host's settings and this Mac's own, for the session used last (⌘, or the toolbar).
         Settings {

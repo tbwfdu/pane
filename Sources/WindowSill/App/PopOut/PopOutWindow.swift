@@ -3,12 +3,14 @@ import SwiftUI
 import StreamProtocol
 
 /// One window of one saved Mac, to show alone in its own window (right-click its thumbnail in the
-/// strip, Pop Out). A value, so the same window popped out twice brings the first one forward.
+/// strip, Pop Out). A value, so the same window popped out twice brings the first one forward
+/// (`PopOutLauncher`), and what a pop-out's process is started with (`PopOutLaunch`).
 struct PopOutRequest: Codable, Hashable {
     /// The saved Mac (`StreamClient.macInfo`), which the new window dials as its own session.
     let macID: String
     let windowID: UInt32
     let appName: String
+    let bundleID: String
     let title: String
     /// The Mac window's size in points, for the new window's first size.
     let width: Int
@@ -18,6 +20,7 @@ struct PopOutRequest: Codable, Hashable {
         self.macID = macID
         windowID = window.id
         appName = window.appName
+        bundleID = window.bundleID
         title = window.title
         width = window.width
         height = window.height
@@ -36,6 +39,8 @@ struct PopOutWindow: View {
     @State private var panelSize: CGSize = .zero
     @State private var pendingViewport: Task<Void, Never>?
     @State private var sized = false
+    /// The dial has started: from then on the client's own status line says how it is going.
+    @State private var dialed = false
 
     /// How long a Mac on this network gets to be listed before a saved Mac is dialed at its saved
     /// addresses (the remote door) instead.
@@ -74,6 +79,10 @@ struct PopOutWindow: View {
         .focusedSceneObject(client)
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { panelSize = $0; sendViewport(after: 0.25) }
         .onChange(of: client.connected) { _, up in if up { sendViewport() } }
+        // This process's own Dock icon is the streamed app's.
+        .onChange(of: client.icons[request.bundleID], initial: true) { _, icon in
+            if let icon { NSApp.applicationIconImage = icon }
+        }
         .onChange(of: client.active) { _, _ in zoom.reset(); sendViewport() }
         .task {
             statsReporter.attach(to: client)
@@ -91,15 +100,17 @@ struct PopOutWindow: View {
     /// until it is up, then a note if the Mac's window has gone.
     private var cover: String? {
         guard client.lockShade == nil else { return nil }
-        if !client.connected { return client.status }
-        let mac = client.macName.isEmpty ? "the Mac" : client.macName
+        let mac = client.macName.isEmpty ? client.displayName(request.macID) : client.macName
+        // The client's idle status ("Looking for Macs on this network") says nothing of this window's
+        // errand, so until the dial starts the words are ours; after it, the dial's own.
+        if !client.connected { return dialed ? client.status : "Looking for \(mac)…" }
         let listed = client.windows.contains(where: { $0.id == request.windowID })
         if client.active == .window(request.windowID) {
             // Streaming: the cover stays until the first picture has been decoded.
-            return client.videoSize == .zero ? "Opening \(request.appName)…" : nil
+            return client.videoSize == .zero ? "Starting \(request.appName) from \(mac)…" : nil
         }
         if !listed, client.active == .none { return "\(request.appName) has no window like this on \(mac) now." }
-        return "Opening \(request.appName)…"
+        return "Opening \(request.appName) on \(mac)…"
     }
 
     /// The cover's words are about something still coming (the connection, the window's first picture),
@@ -119,6 +130,7 @@ struct PopOutWindow: View {
         while waited < Self.rowWait {
             if client.connected { return }
             if let row = client.macs.first(where: { $0.macID == request.macID && $0.route != .remote }) {
+                dialed = true
                 client.connect(to: row)
                 return
             }
@@ -127,6 +139,7 @@ struct PopOutWindow: View {
             waited += step
         }
         guard !client.connected else { return }
+        dialed = true
         if let row = client.macs.first(where: { $0.macID == request.macID }) {
             client.connect(to: row)
         } else {

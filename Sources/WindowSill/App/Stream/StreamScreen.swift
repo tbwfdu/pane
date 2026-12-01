@@ -410,8 +410,6 @@ private struct WindowThumbnail: View {
     let index: Int
     let count: Int
     @State private var hover = false
-    @Environment(\.openWindow) private var openWindow
-
     private var isActive: Bool { client.active == .window(window.id) }
 
     /// Pop Out needs the Mac's ID: a Mac this device has saved (its verified kind 18), which the new
@@ -420,7 +418,7 @@ private struct WindowThumbnail: View {
 
     private func popOut() {
         guard let macID = popOutMacID else { return }
-        openWindow(id: "popout", value: PopOutRequest(macID: macID, window: window))
+        PopOutLauncher.shared.open(PopOutRequest(macID: macID, window: window))
     }
 
     var body: some View {
