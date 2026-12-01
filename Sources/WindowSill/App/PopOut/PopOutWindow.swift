@@ -42,9 +42,10 @@ struct PopOutWindow: View {
     /// The dial has started: from then on the client's own status line says how it is going.
     @State private var dialed = false
 
-    /// How long a Mac on this network gets to be listed before a saved Mac is dialed at its saved
-    /// addresses (the remote door) instead.
-    private static let rowWait: Duration = .seconds(2)
+    /// How long a Mac on this network gets to be listed before the saved Mac is dialed at its saved
+    /// addresses (the remote door) instead, and how long the row is watched for in all.
+    private static let rowWait: Duration = .seconds(8)
+    private static let giveUp: Duration = .seconds(60)
 
     var body: some View {
         ZStack {
@@ -119,31 +120,39 @@ struct PopOutWindow: View {
         !client.connected || client.active != .none || client.windows.contains(where: { $0.id == request.windowID })
     }
 
-    /// Connects this session to the request's Mac: its row on this network when one is listed within
-    /// `rowWait`, else any row of it (a Remote row dials the saved addresses), else the saved Mac itself.
+    /// Connects this session to the request's Mac: its row on this network the moment one is listed
+    /// (a new process finds Macs slower than the app does, so it is given `rowWait`), else the saved
+    /// Mac at its saved addresses (the remote door). The row is still watched for after that, until
+    /// `giveUp`: a Mac at home is nearly always listed in the end, where its internet address is not
+    /// the way in.
     private func dial() async {
         client.startSource = .window(request.windowID)
         client.startBrowsing()
         client.startRemote()
+        let step = Duration.milliseconds(250)
         var waited = Duration.zero
-        let step = Duration.milliseconds(200)
-        while waited < Self.rowWait {
-            if client.connected { return }
-            if let row = client.macs.first(where: { $0.macID == request.macID && $0.route != .remote }) {
+        var remoteTried = false
+        while waited < Self.giveUp {
+            if client.connected || Task.isCancelled { return }
+            if let row = client.macs.first(where: { $0.savedID == request.macID && $0.route != .remote }) {
                 dialed = true
                 client.connect(to: row)
                 return
             }
+            if waited >= Self.rowWait, !remoteTried {
+                remoteTried = true
+                dialed = true
+                #if DEBUG
+                print("popout: no row of \(request.macID) after \(Self.rowWait); rows: \(client.macs.map { "\($0.name) \($0.route) \($0.savedID ?? "-")" })")
+                #endif
+                if let row = client.macs.first(where: { $0.savedID == request.macID }) {
+                    client.connect(to: row)
+                } else {
+                    client.dialSaved(request.macID, why: .tap)
+                }
+            }
             try? await Task.sleep(for: step)
-            if Task.isCancelled { return }
             waited += step
-        }
-        guard !client.connected else { return }
-        dialed = true
-        if let row = client.macs.first(where: { $0.macID == request.macID }) {
-            client.connect(to: row)
-        } else {
-            client.dialSaved(request.macID, why: .tap)
         }
     }
 
