@@ -68,10 +68,24 @@ struct PopOutApp: App {
 /// A pop-out's Dock icon: the app's own, with the streamed app's icon as a small badge at its lower right, so
 /// the Dock says what each pop-out runs.
 enum PopOutIcon {
-    /// The app's icon as it was before any badge went on it (read the first time a badge is made).
-    private static let base: NSImage = (NSApp.applicationIconImage.copy() as? NSImage) ?? NSApp.applicationIconImage
+    /// The app's icon as it was before any badge went on it: the bundle's own file, else the icon the
+    /// system showed at launch (a bare `swift run` binary has no bundle, so that is a generic one).
+    /// Read the first time, here and not in the drawing, which runs after the Dock shows the result.
+    private static let base: NSImage = {
+        if let url = Bundle.main.url(forResource: "AppIcon", withExtension: "icns"), let image = NSImage(contentsOf: url) {
+            return image
+        }
+        let current = NSApp.applicationIconImage ?? NSImage()
+        // A copy drawn now, so it stays what it is whatever is set as the Dock icon later.
+        let flat = NSImage(size: NSSize(width: 512, height: 512))
+        flat.lockFocus()
+        current.draw(in: NSRect(x: 0, y: 0, width: 512, height: 512))
+        flat.unlockFocus()
+        return flat
+    }()
 
     static func badged(with badge: NSImage) -> NSImage {
+        let base = base
         let size = NSSize(width: 512, height: 512)
         return NSImage(size: size, flipped: false) { rect in
             base.draw(in: rect)
