@@ -410,8 +410,18 @@ private struct WindowThumbnail: View {
     let index: Int
     let count: Int
     @State private var hover = false
+    @Environment(\.openWindow) private var openWindow
 
     private var isActive: Bool { client.active == .window(window.id) }
+
+    /// Pop Out needs the Mac's ID: a Mac this device has saved (its verified kind 18), which the new
+    /// window dials as a session of its own.
+    private var popOutMacID: String? { client.macInfoSaved ? client.macInfo?.macID : nil }
+
+    private func popOut() {
+        guard let macID = popOutMacID else { return }
+        openWindow(id: "popout", value: PopOutRequest(macID: macID, window: window))
+    }
 
     var body: some View {
         Button { client.select(.window(window.id)) } label: { card }
@@ -420,6 +430,7 @@ private struct WindowThumbnail: View {
             .help("\(window.appName): \(window.title)")
             .contextMenu {
                 Button("Show") { client.select(.window(window.id)) }
+                Button("Pop Out in New Window") { popOut() }.disabled(popOutMacID == nil)
                 Divider()
                 Button("Close Window") { client.command(.close, window: window.id) }
                 Button("Minimize Window") { client.command(.minimize, window: window.id) }
@@ -429,6 +440,7 @@ private struct WindowThumbnail: View {
                 Button("Move Right") { move(1) }.disabled(index >= count - 1)
             }
             .accessibilityLabel("\(window.appName) window: \(window.title)" + (isActive ? ", showing now" : ""))
+            .accessibilityAction(named: "Pop out in new window") { popOut() }
             .accessibilityAction(named: "Close window") { client.command(.close, window: window.id) }
             .accessibilityAction(named: "Minimize window") { client.command(.minimize, window: window.id) }
             .accessibilityAction(named: "Full screen") { client.command(.fullScreen, window: window.id) }

@@ -777,6 +777,10 @@ final class StreamClient: ObservableObject {
     /// it stops the stream (a staged window goes home). The new connection's first window list picks
     /// it again if nothing streams, the Desktop for a window that has gone. Nil otherwise.
     private var resumeSource: StreamSource?
+    /// A popped-out window's own window: what this session picks at its first window list instead of
+    /// the Desktop (`PopOutWindow`). Nil for every other session. A window the Mac no longer lists
+    /// is dropped, and the session starts on the Desktop as any other does.
+    var startSource: StreamSource?
     #if DEBUG
     /// The reason last printed as "path: kept: …", so that each prints once.
     private var lastKept: DiscoveryPolicy.Keep?
@@ -4489,6 +4493,13 @@ final class StreamClient: ObservableObject {
                 self.thumbnails = self.thumbnails.filter { live.contains($0.key) }
                 // The first list after a move without a fence: if the Mac stopped the stream meanwhile,
                 // what this device was watching is picked again (`resumeSource`).
+                if let want = self.startSource {
+                    self.startSource = nil
+                    if case .window(let id) = want, list.windows.contains(where: { $0.id == id }) {
+                        if list.active != want { self.request(want) }
+                        return
+                    }
+                }
                 if let resume = self.resumeSource {
                     self.resumeSource = nil
                     if list.active == .none {

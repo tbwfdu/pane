@@ -16,6 +16,12 @@ struct WindowSillApp: App {
         .windowToolbarStyle(.unified)
         .commands { SessionCommands() }
 
+        // One Mac window alone (a thumbnail's Pop Out): its own session, with no sidebar or strip.
+        WindowGroup("Window Sill", id: "popout", for: PopOutRequest.self) { $request in
+            if let request { PopOutWindow(request: request) }
+        }
+        .defaultSize(width: 900, height: 640)
+
         // The host's settings and this Mac's own, for the session used last (⌘, or the toolbar).
         Settings {
             SettingsWindow()
