@@ -2,7 +2,7 @@ import SwiftUI
 
 // Liquid Glass where the system has it (macOS 26 and later), the nearest material before that. The
 // toolbar, the sidebar, the inspector and sheets get glass from the system on their own; these are for
-// Window Sill's own floating pieces (the link line, the clipboard chip, the Mac card, connect tiles).
+// Pane's own floating pieces (the link line, the clipboard chip, the Mac card, connect tiles).
 
 extension View {
     /// A glass surface in `shape`, without a tint. `interactive` for something that answers the pointer.

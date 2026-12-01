@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Peep's Settings window: the Settings panel (HostSettingsPanel) for the session whose window
+/// Pane's Settings window: the Settings panel (HostSettingsPanel) for the session whose window
 /// was used last (SessionRegistry.current), or why there is nothing to set. Each window is its own
 /// session, so the title names the Mac.
 struct SettingsWindow: View {
@@ -20,7 +20,7 @@ struct SettingsWindow: View {
 
     private var notConnected: some View {
         NotConnected(title: "No Mac Connected",
-                     detail: "Connect to a Mac in a Peep window to change its settings here.")
+                     detail: "Connect to a Mac in a Pane window to change its settings here.")
     }
 }
 
@@ -48,7 +48,7 @@ private struct SessionSettings: View {
 extension SettingsWindow {
     /// Pair This Mac… in the Settings window: the session window (the notification's object is its
     /// client) shows its pairing sheet.
-    static let pairThisMac = Notification.Name("WindowSill.pairThisMac")
+    static let pairThisMac = Notification.Name("Pane.pairThisMac")
 }
 
 /// No host to set: why, and this Mac's own Appearance, which needs none.

@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-/// Light, dark, or the system's choice, for every Window Sill window at once (Settings › Appearance).
+/// Light, dark, or the system's choice, for every Pane window at once (Settings › Appearance).
 /// Applied as the app's appearance, so windows, sheets, menus and the Settings window all follow it.
 enum AppAppearance: String, CaseIterable, Identifiable {
     case auto, light, dark

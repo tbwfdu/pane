@@ -4,7 +4,7 @@ import StreamProtocol
 
 #if DEBUG
 // The DEBUG harness hooks StreamClient calls upstream. The iOS client's simulator harness (mock Macs,
-// scripted input and settings) is not part of Window Sill; these keep the engine's DEBUG code compiling.
+// scripted input and settings) is not part of Pane; these keep the engine's DEBUG code compiling.
 
 enum MockCatalog {
     /// What the mock Mac sends: its top level, every menu's items by id, and how it answers.

@@ -350,7 +350,7 @@ private struct StreamAppButton: View {
         .disabled(!client.textScaleSelectable)
         .opacity(client.textScaleSelectable ? 1 : 0.4)
         .accessibilityLabel("Text size, \(TextScale.title(at: position))")
-        .help(client.textScaleSelectable ? "Text size: \(TextScale.title(at: position)). Peep sizes the window on the Mac so its text shows at this size."
+        .help(client.textScaleSelectable ? "Text size: \(TextScale.title(at: position)). Pane sizes the window on the Mac so its text shows at this size."
                                          : client.textScaleUnavailableHint)
     }
 }
@@ -651,7 +651,7 @@ struct LockedMacShade: View {
     }
 }
 
-/// "Paste on ‹Mac›": what was copied here, offered to the Mac's clipboard (ClipboardPolicy). Peep
+/// "Paste on ‹Mac›": what was copied here, offered to the Mac's clipboard (ClipboardPolicy). Pane
 /// never reads this Mac's clipboard by itself: only Paste reads it.
 struct ClipboardChip: View {
     @ObservedObject var client: StreamClient

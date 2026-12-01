@@ -4,19 +4,19 @@ import StreamProtocol
 
 /// The app, or a pop-out's own process (`PopOutLaunch`): each popped-out window has a Dock icon of its own.
 @main
-enum WindowSillMain {
+enum PaneMain {
     static func main() {
-        if PopOutLaunch.request != nil { PopOutApp.main() } else { WindowSillApp.main() }
+        if PopOutLaunch.request != nil { PopOutApp.main() } else { PaneApp.main() }
     }
 }
 
-/// Peep: Sill's client, as a Mac app. Each window is its own session with its own StreamClient,
+/// Pane: Sill's client, as a Mac app. Each window is its own session with its own StreamClient,
 /// as each window of Sill on iPad is: two windows can show two Macs, or two windows of one Mac.
-struct WindowSillApp: App {
+struct PaneApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var body: some Scene {
-        WindowGroup("Peep", id: "session") {
+        WindowGroup("Pane", id: "session") {
             SessionWindow()
         }
         .defaultSize(width: 1280, height: 860)

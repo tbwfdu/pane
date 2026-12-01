@@ -75,7 +75,7 @@ final class DeviceIdleTimer {
         if hold {
             IOPMAssertionCreateWithName(kIOPMAssertionTypePreventUserIdleDisplaySleep as CFString,
                                         IOPMAssertionLevel(kIOPMAssertionLevelOn),
-                                        "Peep is showing a Mac's picture" as CFString, &assertion)
+                                        "Pane is showing a Mac's picture" as CFString, &assertion)
         } else if assertion != 0 {
             IOPMAssertionRelease(assertion)
             assertion = 0
@@ -119,7 +119,7 @@ final class PictureInPictureHub {
 /// the hub when a session's menus change; the menu bar rebuilds from the key window's session.
 final class MacMenuHub {
     static let shared = MacMenuHub()
-    static let changed = Notification.Name("WindowSill.macMenusChanged")
+    static let changed = Notification.Name("Pane.macMenusChanged")
     func menusChanged(_ client: StreamClient) {
         NotificationCenter.default.post(name: Self.changed, object: client)
     }

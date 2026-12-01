@@ -2,8 +2,8 @@ import AppKit
 import SwiftUI
 import StreamProtocol
 
-/// Window Sill's own menus. Everything the iOS bar's buttons and gestures do is here too, with keyboard
-/// shortcuts that hold ⌃⌥⌘ so they stay Window Sill's while ⌘ shortcuts go to the streamed Mac
+/// Pane's own menus. Everything the iOS bar's buttons and gestures do is here too, with keyboard
+/// shortcuts that hold ⌃⌥⌘ so they stay Pane's while ⌘ shortcuts go to the streamed Mac
 /// (StreamInputView.performKeyEquivalent).
 struct SessionCommands: Commands {
     @FocusedObject private var client: StreamClient?

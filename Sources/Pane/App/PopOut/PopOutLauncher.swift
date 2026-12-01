@@ -2,7 +2,7 @@ import AppKit
 import SwiftUI
 
 /// How a popped-out window gets its own Dock icon: macOS gives each process one, so each pop-out runs as
-/// a process of its own, this same executable started with its request. `WindowSillMain` runs
+/// a process of its own, this same executable started with its request. `PaneMain` runs
 /// `PopOutApp` for such a process and the whole app otherwise.
 enum PopOutLaunch {
     static let flag = "-SillPopOut"
@@ -56,7 +56,7 @@ struct PopOutApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
     var body: some Scene {
-        WindowGroup("Peep") {
+        WindowGroup("Pane") {
             if let request = PopOutLaunch.request { PopOutWindow(request: request) }
         }
         .defaultSize(width: 900, height: 640)

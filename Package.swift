@@ -1,14 +1,14 @@
 // swift-tools-version:5.9
 import PackageDescription
 
-// Window Sill: a native macOS client for the Sill host (github.com/Saffsanity/sill).
+// Pane: a native macOS client for the Sill host (github.com/Saffsanity/sill).
 // The wire protocol is Sill's own StreamProtocol library, pinned to one upstream commit so the
 // client stays wire-identical to the host it talks to. Bump the revision to follow the host.
 let package = Package(
-    name: "WindowSill",
+    name: "Pane",
     platforms: [.macOS(.v14)],
     products: [
-        .executable(name: "WindowSill", targets: ["WindowSill"]),
+        .executable(name: "Pane", targets: ["Pane"]),
     ],
     dependencies: [
         .package(url: "https://github.com/Saffsanity/sill.git",
@@ -20,12 +20,12 @@ let package = Package(
         //   Sill's iOS client (Apache 2.0, see NOTICE), with AppKit standing in for UIKit.
         // - App/: the Mac app's windows, menus, the stream view and native mouse and keyboard input.
         .executableTarget(
-            name: "WindowSill",
+            name: "Pane",
             dependencies: [.product(name: "StreamProtocol", package: "sill")]
         ),
         .testTarget(
-            name: "WindowSillTests",
-            dependencies: ["WindowSill", .product(name: "StreamProtocol", package: "sill")]
+            name: "PaneTests",
+            dependencies: ["Pane", .product(name: "StreamProtocol", package: "sill")]
         ),
     ]
 )

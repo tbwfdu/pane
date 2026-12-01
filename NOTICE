@@ -1,13 +1,13 @@
-Peep
+Pane
 A native macOS client for the Sill host.
 
 This product includes software from Sill (https://github.com/Saffsanity/sill),
 Copyright 2026 Noah Saffer, licensed under the Apache License, Version 2.0.
 
-Sources/WindowSill/Engine/ is ported from Sill's iOS client (iOSClient/). Files there were
+Sources/Pane/Engine/ is ported from Sill's iOS client (iOSClient/). Files there were
 modified to build on macOS: AppKit stands in for UIKit (PlatformShims.swift), AVAudioSession is
 replaced by Core Audio's default output (MacAudioRoute.swift), the display view is an NSView, and
-iOS-only window hubs have Mac counterparts (MacEngineSupport.swift). Sources/WindowSill/App/ holds
+iOS-only window hubs have Mac counterparts (MacEngineSupport.swift). Sources/Pane/App/ holds
 ports of the iOS client's screens (connect, pairing, settings, stream) with macOS changes, plus new
 Mac code (native input, the menu bar's Mac menus, window commands).
 

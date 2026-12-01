@@ -1,4 +1,4 @@
-// Draws Peep's app icon at 1024 × 1024: a pane of frosted glass with an eye peeping through it, over a blue-to-violet
+// Draws Pane's app icon at 1024 × 1024: a window of four frosted glass panes, one of them lit, over a blue-to-violet
 // field, in the standard macOS rounded square. Run by Scripts/make-icon.sh, which makes AppIcon.icns.
 //
 //   swiftc -parse-as-library Packaging/Icon/make-icon.swift -o make-icon && ./make-icon out.png
@@ -62,72 +62,53 @@ enum MakeIcon {
                                startCenter: CGPoint(x: 430, y: 420), startRadius: 0,
                                endCenter: CGPoint(x: 430, y: 420), endRadius: 460, options: [])
 
-        // The pane: frosted glass, a shadow under it.
-        let pane = CGRect(x: 232, y: 292, width: 560, height: 440)
-        let panePath = rounded(pane, 84)
-        ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: 26), blur: 46, color: color(0x140A5A, 0.45))
-        ctx.addPath(panePath)
-        ctx.setFillColor(color(0xFFFFFF, 0.2))
-        ctx.fillPath()
-        ctx.restoreGState()
+        // The window: four panes of frosted glass in two rows, one lit as if something shows through it.
+        let lights: CGFloat = 250, gap: CGFloat = 14, radius: CGFloat = 40
+        let span = lights * 2 + gap
+        let origin = CGPoint(x: 512 - span / 2, y: 512 - span / 2)
+        for row in 0..<2 {
+            for col in 0..<2 {
+                let rect = CGRect(x: origin.x + CGFloat(col) * (lights + gap), y: origin.y + CGFloat(row) * (lights + gap),
+                                  width: lights, height: lights)
+                let path = rounded(rect, radius)
+                let lit = row == 0 && col == 1
 
-        ctx.saveGState()
-        ctx.addPath(panePath)
-        ctx.clip()
-        // Glass: brighter at its top edge, clearer below.
-        ctx.drawLinearGradient(gradient([color(0xFFFFFF, 0.5), color(0xFFFFFF, 0.16), color(0xFFFFFF, 0.1)], [0, 0.45, 1]),
-                               start: CGPoint(x: 512, y: pane.minY), end: CGPoint(x: 512, y: pane.maxY), options: [])
-        // A diagonal sheen across the upper left.
-        ctx.move(to: CGPoint(x: pane.minX, y: pane.minY))
-        ctx.addLine(to: CGPoint(x: pane.minX + 330, y: pane.minY))
-        ctx.addLine(to: CGPoint(x: pane.minX, y: pane.minY + 250))
-        ctx.closePath()
-        ctx.setFillColor(color(0xFFFFFF, 0.2))
-        ctx.fillPath()
-        ctx.restoreGState()
-        // Its edge.
-        ctx.addPath(panePath)
-        ctx.setStrokeColor(color(0xFFFFFF, 0.7))
-        ctx.setLineWidth(5)
-        ctx.strokePath()
+                ctx.saveGState()
+                ctx.setShadow(offset: CGSize(width: 0, height: 20), blur: 36, color: color(0x140A5A, 0.4))
+                ctx.addPath(path)
+                ctx.setFillColor(color(0xFFFFFF, 0.2))
+                ctx.fillPath()
+                ctx.restoreGState()
 
-        // The window's three dots.
-        for (i, shade) in [0.85, 0.6, 0.6].enumerated() {
-            let c = CGPoint(x: pane.minX + 62 + CGFloat(i) * 48, y: pane.minY + 58)
-            ctx.setFillColor(color(0xFFFFFF, shade))
-            ctx.fillEllipse(in: CGRect(x: c.x - 14, y: c.y - 14, width: 28, height: 28))
+                ctx.saveGState()
+                ctx.addPath(path)
+                ctx.clip()
+                if lit {
+                    // The lit pane: bright glass, with the picture's glow in it.
+                    ctx.drawLinearGradient(gradient([color(0xFFFFFF, 0.95), color(0xBFF6FF, 0.85)], [0, 1]),
+                                           start: CGPoint(x: rect.midX, y: rect.minY), end: CGPoint(x: rect.midX, y: rect.maxY), options: [])
+                    ctx.drawRadialGradient(gradient([color(0x6FE8FF, 0.9), color(0x6FE8FF, 0)], [0, 1]),
+                                           startCenter: CGPoint(x: rect.midX, y: rect.midY + 20), startRadius: 0,
+                                           endCenter: CGPoint(x: rect.midX, y: rect.midY + 20), endRadius: 150, options: [])
+                } else {
+                    ctx.drawLinearGradient(gradient([color(0xFFFFFF, 0.5), color(0xFFFFFF, 0.16), color(0xFFFFFF, 0.1)], [0, 0.5, 1]),
+                                           start: CGPoint(x: rect.midX, y: rect.minY), end: CGPoint(x: rect.midX, y: rect.maxY), options: [])
+                    // A sheen across its upper left corner.
+                    ctx.move(to: CGPoint(x: rect.minX, y: rect.minY))
+                    ctx.addLine(to: CGPoint(x: rect.minX + 150, y: rect.minY))
+                    ctx.addLine(to: CGPoint(x: rect.minX, y: rect.minY + 120))
+                    ctx.closePath()
+                    ctx.setFillColor(color(0xFFFFFF, 0.2))
+                    ctx.fillPath()
+                }
+                ctx.restoreGState()
+
+                ctx.addPath(path)
+                ctx.setStrokeColor(color(0xFFFFFF, lit ? 0.95 : 0.65))
+                ctx.setLineWidth(5)
+                ctx.strokePath()
+            }
         }
-
-        // The peep: an eye in the glass, an almond with a bright iris.
-        let eye = CGPoint(x: pane.midX, y: pane.midY + 44)
-        let almond = CGMutablePath()
-        almond.move(to: CGPoint(x: eye.x - 168, y: eye.y))
-        almond.addQuadCurve(to: CGPoint(x: eye.x + 168, y: eye.y), control: CGPoint(x: eye.x, y: eye.y - 190))
-        almond.addQuadCurve(to: CGPoint(x: eye.x - 168, y: eye.y), control: CGPoint(x: eye.x, y: eye.y + 190))
-        almond.closeSubpath()
-        ctx.saveGState()
-        ctx.setShadow(offset: CGSize(width: 0, height: 10), blur: 24, color: color(0x140A5A, 0.4))
-        ctx.addPath(almond)
-        ctx.setFillColor(color(0xFFFFFF, 0.96))
-        ctx.fillPath()
-        ctx.restoreGState()
-        ctx.saveGState()
-        ctx.addPath(almond)
-        ctx.clip()
-        // The iris, a little off centre: it is looking at something.
-        let iris = CGPoint(x: eye.x + 22, y: eye.y + 2)
-        ctx.addEllipse(in: CGRect(x: iris.x - 84, y: iris.y - 84, width: 168, height: 168))
-        ctx.clip()
-        ctx.drawRadialGradient(gradient([color(0x8FFFE8), color(0x2E9BFF), color(0x4A2FD8)], [0, 0.55, 1]),
-                               startCenter: CGPoint(x: iris.x - 20, y: iris.y - 26), startRadius: 0,
-                               endCenter: iris, endRadius: 92, options: [])
-        ctx.setFillColor(color(0x140A5A, 0.9))
-        ctx.fillEllipse(in: CGRect(x: iris.x - 34, y: iris.y - 34, width: 68, height: 68))
-        ctx.restoreGState()
-        // The glint.
-        ctx.setFillColor(color(0xFFFFFF, 0.95))
-        ctx.fillEllipse(in: CGRect(x: iris.x - 50, y: iris.y - 56, width: 32, height: 32))
 
         ctx.restoreGState()
     }

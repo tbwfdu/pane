@@ -1,7 +1,7 @@
 import XCTest
 import Carbon.HIToolbox
 import AppKit
-@testable import WindowSill
+@testable import Pane
 import StreamProtocol
 
 /// The Mac-only pieces the port added: this Mac's keys as the wire's HID usages, its modifier flags,

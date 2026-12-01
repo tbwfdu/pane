@@ -28,7 +28,7 @@ struct PopOutRequest: Codable, Hashable {
 }
 
 /// A window that shows one Mac window and nothing else: no sidebar, strip or toolbar, only the picture
-/// and its input. It is a session of its own (as each Window Sill window is): it dials the same Mac,
+/// and its input. It is a session of its own (as each Pane window is): it dials the same Mac,
 /// picks its window at the first window list (`StreamClient.startSource`) and goes on as any session.
 /// The Mac's menus for the app still show in this Mac's menu bar while it is the key window.
 struct PopOutWindow: View {

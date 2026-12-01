@@ -3,13 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleName</key>
-	<string>Peep</string>
+	<string>Pane</string>
 	<key>CFBundleDisplayName</key>
-	<string>Peep</string>
+	<string>Pane</string>
 	<key>CFBundleIconFile</key>
 	<string>AppIcon</string>
 	<key>CFBundleExecutable</key>
-	<string>WindowSill</string>
+	<string>Pane</string>
 	<key>CFBundleIdentifier</key>
 	<string>com.example.windowsill</string>
 	<key>CFBundlePackageType</key>

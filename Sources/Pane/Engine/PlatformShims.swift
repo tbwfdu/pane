@@ -37,13 +37,13 @@ enum UIImageOrientationShim { case up }
 
 /// The app's state as the engine asks UIApplication for it. A Mac app is never "in the background"
 /// the way an iOS app is: it keeps running and its windows stay visible while another app is active.
-/// Window Sill posts `didEnterBackgroundNotification` only when every stream window is hidden
+/// Pane posts `didEnterBackgroundNotification` only when every stream window is hidden
 /// (miniaturized, or the app hidden), so the engine stops decoding what nobody can see.
 enum UIApplication {
     enum State { case active, inactive, background }
 
-    static let didEnterBackgroundNotification = Notification.Name("WindowSill.didEnterBackground")
-    static let willEnterForegroundNotification = Notification.Name("WindowSill.willEnterForeground")
+    static let didEnterBackgroundNotification = Notification.Name("Pane.didEnterBackground")
+    static let willEnterForegroundNotification = Notification.Name("Pane.willEnterForeground")
     static let didBecomeActiveNotification = NSApplication.didBecomeActiveNotification
     static let willResignActiveNotification = NSApplication.willResignActiveNotification
 
@@ -70,8 +70,8 @@ enum AppVisibility {
 /// UIScene's activation notifications. A Mac app's windows are not scenes; the app's own
 /// activation notifications carry the same meaning, so these are names no one posts.
 enum UIScene {
-    static let didActivateNotification = Notification.Name("WindowSill.sceneDidActivate")
-    static let willDeactivateNotification = Notification.Name("WindowSill.sceneWillDeactivate")
+    static let didActivateNotification = Notification.Name("Pane.sceneDidActivate")
+    static let willDeactivateNotification = Notification.Name("Pane.sceneWillDeactivate")
 }
 
 /// The device as the engine describes it to the Mac: its name in the hello and the pairing request,
@@ -110,7 +110,7 @@ struct UIPasteboard {
 /// VoiceOver announcements and status.
 enum UIAccessibility {
     enum Notification { case announcement }
-    static let voiceOverStatusDidChangeNotification = Foundation.Notification.Name("WindowSill.voiceOverStatusDidChange")
+    static let voiceOverStatusDidChangeNotification = Foundation.Notification.Name("Pane.voiceOverStatusDidChange")
     static var isVoiceOverRunning: Bool { NSWorkspace.shared.isVoiceOverEnabled }
     static func post(notification: Notification, argument: Any?) {
         guard let text = argument as? String, let window = NSApp?.mainWindow ?? NSApp?.keyWindow else { return }

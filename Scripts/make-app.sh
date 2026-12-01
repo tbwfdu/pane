@@ -1,7 +1,7 @@
 #!/bin/zsh
-# Builds Peep.app from the Swift package and signs it.
+# Builds Pane.app from the Swift package and signs it.
 #
-#   Scripts/make-app.sh             build .build/Peep.app (release)
+#   Scripts/make-app.sh             build .build/Pane.app (release)
 #   Scripts/make-app.sh --debug     debug build
 #   Scripts/make-app.sh --install   also copy it to /Applications
 #   Scripts/make-app.sh --open      also open it
@@ -23,19 +23,19 @@ for arg in "$@"; do
   esac
 done
 
-swift build -c "$config" --product WindowSill
-bin="$(swift build -c "$config" --show-bin-path)/WindowSill"
+swift build -c "$config" --product Pane
+bin="$(swift build -c "$config" --show-bin-path)/Pane"
 
-app=".build/Peep.app"
+app=".build/Pane.app"
 rm -rf "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
-cp "$bin" "$app/Contents/MacOS/WindowSill"
+cp "$bin" "$app/Contents/MacOS/Pane"
 
 # SwiftPM records the deployment target as the SDK the binary was built with (sdk 14.0), and macOS runs
 # an app built "for" an old SDK in compatibility mode: no Liquid Glass, no floating sidebar, the old
 # controls. Record the SDK it was really built with; the deployment target stays 14.0.
 sdk="$(xcrun --sdk macosx --show-sdk-version)"
-vtool -set-build-version macos 14.0 "$sdk" -replace -output "$app/Contents/MacOS/WindowSill" "$app/Contents/MacOS/WindowSill"
+vtool -set-build-version macos 14.0 "$sdk" -replace -output "$app/Contents/MacOS/Pane" "$app/Contents/MacOS/Pane"
 cp Packaging/Info.plist "$app/Contents/Info.plist"
 if [[ -f Packaging/AppIcon.icns ]]; then
   cp Packaging/AppIcon.icns "$app/Contents/Resources/AppIcon.icns"
@@ -45,18 +45,18 @@ fi
 
 identity="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development/ {print $2; exit}')"
 if [[ -n "$identity" ]]; then
-  codesign --force --options runtime --entitlements Packaging/WindowSill.entitlements -s "$identity" "$app"
+  codesign --force --options runtime --entitlements Packaging/Pane.entitlements -s "$identity" "$app"
   echo "Signed with: $identity"
 else
-  codesign --force --entitlements Packaging/WindowSill.entitlements -s - "$app"
+  codesign --force --entitlements Packaging/Pane.entitlements -s - "$app"
   echo "Signed ad hoc (no Apple Development identity found)"
 fi
 echo "Built: $app"
 
 if (( install )); then
-  rm -rf "/Applications/Peep.app"
-  cp -R "$app" "/Applications/Peep.app"
-  app="/Applications/Peep.app"
+  rm -rf "/Applications/Pane.app"
+  cp -R "$app" "/Applications/Pane.app"
+  app="/Applications/Pane.app"
   echo "Installed: $app"
 fi
 if (( open_after )); then open "$app"; fi

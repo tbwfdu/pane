@@ -17,7 +17,7 @@ final class StreamInputView: NSView, NSTextInputClient {
     /// The picture's zoom (pinch on the trackpad, View › Zoom). Read for every position, written by a pinch.
     var zoomModel: StreamZoomModel?
     /// ⌘ shortcuts go to the Mac while the picture has the keyboard (View › Send ⌘ Shortcuts to Mac).
-    /// Shortcuts that also hold ⌃⌥ stay Window Sill's own, so its menus can always be reached.
+    /// Shortcuts that also hold ⌃⌥ stay Pane's own, so its menus can always be reached.
     static let sendShortcutsKey = "WindowSill.sendShortcuts"
     static var sendShortcuts: Bool {
         UserDefaults.standard.object(forKey: sendShortcutsKey) == nil ? true : UserDefaults.standard.bool(forKey: sendShortcutsKey)
@@ -286,7 +286,7 @@ final class StreamInputView: NSView, NSTextInputClient {
     }
 
     /// ⌘ shortcuts reach a view through key equivalents before keyDown: while the picture has the
-    /// keyboard they go to the Mac, except those with ⌃⌥ held too, which stay Window Sill's.
+    /// keyboard they go to the Mac, except those with ⌃⌥ held too, which stay Pane's.
     override func performKeyEquivalent(with event: NSEvent) -> Bool {
         guard window?.firstResponder === self, client?.connected == true, Self.sendShortcuts else {
             return super.performKeyEquivalent(with: event)

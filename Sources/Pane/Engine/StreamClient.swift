@@ -3590,7 +3590,7 @@ final class StreamClient: ObservableObject {
     /// at once (the connect screen may be showing by then) and writes its JPEG. Nothing, and the old
     /// file stays, when no keyframe came, the decode fails or gives no answer in time, or the picture is
     /// black. From `tearDown`, whose next block on `queue` drops the keyframe. Main thread.
-    /// Window Sill: the picture of what streams now, for the window strip's Desktop tile: the keyframe kept
+    /// Pane: the picture of what streams now, for the window strip's Desktop tile: the keyframe kept
     /// (`lastKeyframe`), decoded off the main thread as the tile's picture is. Nil without one or when
     /// the decode fails. Main thread in and out.
     func decodeKeptKeyframe(_ done: @escaping (CGImage?) -> Void) {

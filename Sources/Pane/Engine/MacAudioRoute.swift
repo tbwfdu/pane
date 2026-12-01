@@ -5,7 +5,7 @@ import Foundation
 /// its output latency and IO buffer (for the playout's need), and a notification when it changes.
 enum MacAudioRoute {
     /// Posted (on no particular thread) when the default output device, or its latency, changes.
-    static let changed = Notification.Name("WindowSill.audioRouteChanged")
+    static let changed = Notification.Name("Pane.audioRouteChanged")
 
     private static let lock = NSLock()
     private static var watching = false
