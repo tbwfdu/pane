@@ -80,9 +80,9 @@ struct PopOutWindow: View {
         .focusedSceneObject(client)
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { panelSize = $0; sendViewport(after: 0.25) }
         .onChange(of: client.connected) { _, up in if up { sendViewport() } }
-        // This process's own Dock icon is the streamed app's.
+        // This process's Dock icon is Pane's, badged with the streamed app's.
         .onChange(of: client.icons[request.bundleID], initial: true) { _, icon in
-            if let icon { NSApp.applicationIconImage = icon }
+            if let icon { NSApp.applicationIconImage = PopOutIcon.badged(with: icon) }
         }
         .onChange(of: client.active) { _, _ in zoom.reset(); sendViewport() }
         .task {

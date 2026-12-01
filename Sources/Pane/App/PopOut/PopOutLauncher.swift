@@ -64,3 +64,28 @@ struct PopOutApp: App {
         .commands { CommandGroup(replacing: .newItem) {} }
     }
 }
+
+/// A pop-out's Dock icon: the app's own, with the streamed app's icon as a small badge at its lower right, so
+/// the Dock says what each pop-out runs.
+enum PopOutIcon {
+    /// The app's icon as it was before any badge went on it (read the first time a badge is made).
+    private static let base: NSImage = (NSApp.applicationIconImage.copy() as? NSImage) ?? NSApp.applicationIconImage
+
+    static func badged(with badge: NSImage) -> NSImage {
+        let size = NSSize(width: 512, height: 512)
+        return NSImage(size: size, flipped: false) { rect in
+            base.draw(in: rect)
+            let side = rect.width * 0.42
+            let frame = NSRect(x: rect.width * 0.95 - side, y: rect.height * 0.05, width: side, height: side)
+            NSGraphicsContext.saveGraphicsState()
+            let shadow = NSShadow()
+            shadow.shadowOffset = NSSize(width: 0, height: -5)
+            shadow.shadowBlurRadius = 12
+            shadow.shadowColor = NSColor.black.withAlphaComponent(0.45)
+            shadow.set()
+            badge.draw(in: frame)
+            NSGraphicsContext.restoreGraphicsState()
+            return true
+        }
+    }
+}
