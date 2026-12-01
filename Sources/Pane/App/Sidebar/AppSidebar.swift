@@ -139,7 +139,12 @@ struct AppSidebar: View {
         }
         .listStyle(.sidebar)
         .safeAreaInset(edge: .bottom, spacing: 0) {
-            SidebarSettingsButton(mac: mac).padding(.horizontal, 10).padding(.vertical, 8)
+            // Backed, so the list scrolls under the row, not through it.
+            VStack(spacing: 0) {
+                Divider()
+                SidebarSettingsButton(mac: mac).padding(.horizontal, 10).padding(.vertical, 8)
+            }
+            .background(.bar)
         }
         .searchable(text: $search, placement: .sidebar, prompt: "Search \(mac)")
         .onSubmit(of: .search, openFirstMatch)
