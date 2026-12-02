@@ -4545,7 +4545,7 @@ final class StreamClient: ObservableObject {
                         // list, which would bring the window back, takes that much longer.
                         let choices = self.choicesSent
                         let wait = 2 + Double(self.lastRttMaxMs ?? 0) / 1000
-                        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self] in
+                        DispatchQueue.main.asyncAfter(deadline: .now() + wait) { [weak self = self] in
                             guard let self, self.connected, self.active == .none, self.choicesSent == choices,
                                   !self.windows.contains(where: { $0.id == id }) else { return }
                             self.askForDesktopByItself()

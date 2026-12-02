@@ -3,8 +3,8 @@ import SwiftUI
 import StreamProtocol
 
 /// One window of one saved Mac, to show alone in its own window (right-click its thumbnail in the
-/// strip, Pop Out). A value, so the same window popped out twice brings the first one forward
-/// (`PopOutLauncher`), and what a pop-out's process is started with (`PopOutLaunch`).
+/// strip, Pop Out). A value, so it is the window's identity: the same window popped out twice brings
+/// the first one forward.
 struct PopOutRequest: Codable, Hashable {
     /// The saved Mac (`StreamClient.macInfo`), which the new window dials as its own session.
     let macID: String
@@ -40,6 +40,22 @@ struct PopOutRequest: Codable, Hashable {
         width = window.width
         height = window.height
     }
+}
+
+/// The row a session reached its Mac by, handed to the pop-out opened from it, so the new session
+/// dials at once instead of waiting to discover the Mac again. In memory only (a row holds a
+/// Bonjour endpoint, which a `PopOutRequest` cannot carry), taken once by the window it was left
+/// for: a window restored at launch has none and discovers as before.
+@MainActor
+enum PopOutRows {
+    private static var rows: [String: FoundMac] = [:]
+
+    /// Leaves the row `client` can see for `macID` (a network or Direct one, not the remote door).
+    static func leave(from client: StreamClient, for macID: String) {
+        if let row = client.macs.first(where: { $0.savedID == macID && $0.route != .remote }) { rows[macID] = row }
+    }
+
+    static func take(_ macID: String) -> FoundMac? { rows.removeValue(forKey: macID) }
 }
 
 /// A window that shows one Mac window and nothing else: no sidebar, strip or toolbar, only the picture
@@ -97,12 +113,8 @@ struct PopOutWindow: View {
         .focusedSceneObject(client)
         .onGeometryChange(for: CGSize.self, of: { $0.size }) { panelSize = $0; sendViewport(after: 0.25) }
         .onChange(of: client.connected) { _, up in if up { sendViewport() } }
-        // This process's Dock icon is Pane's, badged with the streamed app's.
         .onChange(of: client.targetThumbnail(targetID), initial: true) { _, image in
             if let image, let color = EdgeColor.of(image) { tone = color }
-        }
-        .onChange(of: client.icons[request.bundleID], initial: true) { _, icon in
-            if let icon { NSApp.applicationIconImage = PopOutIcon.badged(with: icon) }
         }
         .onChange(of: client.active) { _, _ in zoom.reset(); sendViewport() }
         .task {
@@ -160,7 +172,7 @@ struct PopOutWindow: View {
     }
 
     /// Connects this session to the request's Mac: its row on this network the moment one is listed
-    /// (a new process finds Macs slower than the app does, so it is given `rowWait`), else the saved
+    /// (a new session finds Macs a little after the window opens, so it is given `rowWait`), else the saved
     /// Mac at its saved addresses (the remote door). The row is still watched for after that, until
     /// `giveUp`: a Mac at home is nearly always listed in the end, where its internet address is not
     /// the way in.
@@ -184,6 +196,16 @@ struct PopOutWindow: View {
         let step = Duration.milliseconds(250)
         var waited = Duration.zero
         var remoteTried = false
+        // The session this window was opened from knew the Mac's row: dial it now, and give it the
+        // discovery wait to come up before the loop below looks for rows itself.
+        if let hinted = PopOutRows.take(request.macID) {
+            dialed = true
+            client.connect(to: hinted)
+            while waited < Self.rowWait, !client.connected, !Task.isCancelled {
+                try? await Task.sleep(for: step)
+                waited += step
+            }
+        }
         while waited < Self.giveUp {
             if Task.isCancelled { return }
             if client.connected { return }

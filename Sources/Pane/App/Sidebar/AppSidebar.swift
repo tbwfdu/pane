@@ -284,12 +284,13 @@ struct AppSidebar: View {
     private func popOut(_ app: SidebarApp) {
         guard client.macInfoSaved, let macID = client.macInfo?.macID else { return }
         let own = client.windows.filter { $0.bundleID == app.bundleID }
+        PopOutRows.leave(from: client, for: macID)
         var target = own.first
         if case .window(let id) = client.active, let w = own.first(where: { $0.id == id }) { target = w }
         if let target {
-            PopOutLauncher.shared.open(PopOutRequest(macID: macID, window: target))
+            openWindow(id: "popout", value: PopOutRequest(macID: macID, window: target))
         } else {
-            PopOutLauncher.shared.open(PopOutRequest(macID: macID, launching: app))
+            openWindow(id: "popout", value: PopOutRequest(macID: macID, launching: app))
         }
     }
 
@@ -353,14 +354,30 @@ private struct AppRow<MenuItems: View>: View {
             Text(app.name).lineLimit(1)
             Spacer(minLength: 4)
             if picked {
-                Button("Open", action: open)
-                    .buttonStyle(.borderedProminent)
-                    .controlSize(.small)
-                Menu { menu() } label: { Image(systemName: "line.3.horizontal") }
-                    .menuStyle(.borderlessButton)
-                    .menuIndicator(.hidden)
-                    .fixedSize()
-                    .accessibilityLabel("More")
+                // Icon buttons on glass, neutral like the strip's controls.
+                Button(action: open) {
+                    Image(systemName: "arrow.up.forward.app")
+                        .font(.system(size: 12, weight: .medium))
+                        .frame(width: 26, height: 22)
+                        .glassSurface(Capsule(style: .continuous), interactive: true)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .help("Open \(app.name)")
+                .accessibilityLabel("Open")
+                Menu { menu() } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 12, weight: .medium))
+                        .frame(width: 22, height: 22)
+                        .glassSurface(Circle(), interactive: true)
+                        .contentShape(Circle())
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help("More")
+                .accessibilityLabel("More")
             } else if app.running {
                 Circle().fill(.secondary).frame(width: 5, height: 5).accessibilityLabel("Open")
             }
