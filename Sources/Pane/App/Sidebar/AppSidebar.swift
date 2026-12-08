@@ -81,6 +81,8 @@ struct AppSidebar: View {
     private let favourites = FavouritesStore.shared
     @Environment(\.openWindow) private var openWindow
     @State private var search = ""
+    /// The app row clicked: lit, with its Open button and menu. Clicking it only picks it; Open opens it.
+    @State private var pickedApp: String?
     /// Which sections are open, remembered here. Apps starts closed: it is long.
     @AppStorage("WindowSill.sidebar.windowsOpen") private var windowsOpen = true
     @AppStorage("WindowSill.sidebar.favouritesOpen") private var favouritesOpen = true
@@ -123,7 +125,7 @@ struct AppSidebar: View {
                 .filter { matches($0.name) }
             if !favouriteApps.isEmpty {
                 Section("Favourites", isExpanded: expanded($favouritesOpen)) {
-                    ForEach(favouriteApps) { app in appRow(app).tag(SidebarItem.app(app.bundleID)) }
+                    ForEach(favouriteApps) { app in appRow(app) }
                 }
             }
 
@@ -133,7 +135,7 @@ struct AppSidebar: View {
                     Text(search.isEmpty ? "Waiting for the apps on \(mac)…" : "No apps match.")
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(shown) { app in appRow(app).tag(SidebarItem.app(app.bundleID)) }
+                    ForEach(shown) { app in appRow(app) }
                 }
             }
         }
@@ -259,22 +261,36 @@ struct AppSidebar: View {
     }
 
     private func appRow(_ app: SidebarApp) -> some View {
-        Label {
-            HStack {
-                Text(app.name).lineLimit(1)
-                Spacer(minLength: 4)
-                if app.running {
-                    Circle().fill(.secondary).frame(width: 5, height: 5).accessibilityLabel("Open")
-                }
-            }
-        } icon: {
-            AppIcon(image: client.icons[app.bundleID], name: app.name, size: 20, radius: 5, fontSize: 8)
+        AppRow(app: app, icon: client.icons[app.bundleID], picked: pickedApp == app.bundleID,
+               pick: { pickedApp = app.bundleID },
+               open: { client.open(app); model.focusPicture += 1; pickedApp = nil }) {
+            appMenu(app)
         }
         .help(app.running ? "Show \(app.name)" : "Open \(app.name)")
-        .contextMenu {
-            Button(app.running ? "Show" : "Open") { client.open(app); model.focusPicture += 1 }
-            Divider()
-            favouriteButton(app.bundleID)
+        .contextMenu { appMenu(app) }
+    }
+
+    /// What the app's right-click menu and its menu button hold.
+    @ViewBuilder private func appMenu(_ app: SidebarApp) -> some View {
+        Button(app.running ? "Show" : "Open") { client.open(app); model.focusPicture += 1; pickedApp = nil }
+        Button("Open in New Window") { popOut(app) }
+            .disabled(!client.macInfoSaved || client.macInfo == nil)
+        Divider()
+        favouriteButton(app.bundleID)
+    }
+
+    /// The app in a window of its own: its current window (the one streaming, else its first), or a
+    /// launch when it has none.
+    private func popOut(_ app: SidebarApp) {
+        guard client.macInfoSaved, let macID = client.macInfo?.macID else { return }
+        let own = client.windows.filter { $0.bundleID == app.bundleID }
+        PopOutRows.leave(from: client, for: macID)
+        var target = own.first
+        if case .window(let id) = client.active, let w = own.first(where: { $0.id == id }) { target = w }
+        if let target {
+            openWindow(id: "popout", value: PopOutRequest(macID: macID, window: target))
+        } else {
+            openWindow(id: "popout", value: PopOutRequest(macID: macID, launching: app))
         }
     }
 
@@ -318,5 +334,69 @@ private struct SidebarSettingsButton: View {
         .foregroundStyle(.primary)
         .onHover { hover = $0 }
         .help("Settings for \(mac) (⌘,)")
+    }
+}
+
+/// One app in the lists: lit under the pointer, and when clicked lit more, with an Open button and a
+/// menu button holding the same items as its right-click menu.
+private struct AppRow<MenuItems: View>: View {
+    let app: SidebarApp
+    let icon: NSImage?
+    let picked: Bool
+    let pick: () -> Void
+    let open: () -> Void
+    @ViewBuilder let menu: () -> MenuItems
+    @State private var hovering = false
+
+    var body: some View {
+        HStack(spacing: 8) {
+            AppIcon(image: icon, name: app.name, size: 20, radius: 5, fontSize: 8)
+            Text(app.name).lineLimit(1)
+            Spacer(minLength: 4)
+            if picked {
+                // Icon buttons on glass, neutral like the strip's controls.
+                Button(action: open) {
+                    Image(systemName: "arrow.up.forward.app")
+                        .font(.system(size: 12, weight: .medium))
+                        .frame(width: 26, height: 22)
+                        .glassSurface(Capsule(style: .continuous), interactive: true)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .help("Open \(app.name)")
+                .accessibilityLabel("Open")
+                Menu { menu() } label: {
+                    Image(systemName: "ellipsis")
+                        .font(.system(size: 12, weight: .medium))
+                        .frame(width: 22, height: 22)
+                        .glassSurface(Circle(), interactive: true)
+                        .contentShape(Circle())
+                }
+                .menuStyle(.button)
+                .buttonStyle(.plain)
+                .menuIndicator(.hidden)
+                .fixedSize()
+                .help("More")
+                .accessibilityLabel("More")
+            } else if app.running {
+                Circle().fill(.secondary).frame(width: 5, height: 5).accessibilityLabel("Open")
+            }
+        }
+        .padding(.horizontal, 6)
+        .padding(.vertical, 3)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 7, style: .continuous).fill(fill))
+        .contentShape(Rectangle())
+        .onHover { hovering = $0 }
+        .onTapGesture(perform: pick)
+        .accessibilityElement(children: .contain)
+        .accessibilityAddTraits(picked ? .isSelected : [])
+        .accessibilityAction(named: "Select", pick)
+        .listRowInsets(EdgeInsets(top: 1, leading: 6, bottom: 1, trailing: 6))
+    }
+
+    private var fill: Color {
+        if picked { return Color.accentColor.opacity(0.22) }
+        return hovering ? Color.primary.opacity(0.09) : .clear
     }
 }

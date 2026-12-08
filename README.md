@@ -36,6 +36,19 @@ On first launch macOS asks for **Local Network** access, which discovery needs. 
 your login keychain. An ad hoc build gets a new signature on every build, so the keychain may ask
 again for access to it.
 
+## Screenshots
+
+Connect to a Mac: Macs on the network that run the Sill host appear here.
+
+<img src="docs/screenshots/001-connect-tiles.png" width="700" alt="Pane connect screen">
+
+The same list in list view, and the Add a Mac sheet for pairing with an address and code.
+
+<img src="docs/screenshots/002-connect-list.png" width="520" alt="Pane connect screen, list view">
+<img src="docs/screenshots/003-add-a-mac.png" width="520" alt="Pane Add a Mac sheet">
+
+(The screenshots use example values only.)
+
 ## Using it
 
 1. On the host Mac, open Sill for Mac.

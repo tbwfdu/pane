@@ -409,6 +409,7 @@ private struct WindowThumbnail: View {
     let window: WindowInfo
     let index: Int
     let count: Int
+    @Environment(\.openWindow) private var openWindow
     @State private var hover = false
     private var isActive: Bool { client.active == .window(window.id) }
 
@@ -418,7 +419,8 @@ private struct WindowThumbnail: View {
 
     private func popOut() {
         guard let macID = popOutMacID else { return }
-        PopOutLauncher.shared.open(PopOutRequest(macID: macID, window: window))
+        PopOutRows.leave(from: client, for: macID)
+        openWindow(id: "popout", value: PopOutRequest(macID: macID, window: window))
     }
 
     var body: some View {

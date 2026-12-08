@@ -2,16 +2,9 @@ import AppKit
 import SwiftUI
 import StreamProtocol
 
-/// The app, or a pop-out's own process (`PopOutLaunch`): each popped-out window has a Dock icon of its own.
-@main
-enum PaneMain {
-    static func main() {
-        if PopOutLaunch.request != nil { PopOutApp.main() } else { PaneApp.main() }
-    }
-}
-
 /// Pane: Sill's client, as a Mac app. Each window is its own session with its own StreamClient,
 /// as each window of Sill on iPad is: two windows can show two Macs, or two windows of one Mac.
+@main
 struct PaneApp: App {
     @NSApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
 
@@ -22,6 +15,14 @@ struct PaneApp: App {
         .defaultSize(width: 1280, height: 860)
         .windowToolbarStyle(.unified)
         .commands { SessionCommands() }
+
+        // A Mac window shown alone (right-click its thumbnail or an app: Pop Out). The request is the
+        // window's value, so the same one opened twice brings the first forward.
+        WindowGroup("Pane", id: "popout", for: PopOutRequest.self) { $request in
+            if let request { PopOutWindow(request: request) }
+        }
+        .defaultSize(width: 900, height: 640)
+        .windowToolbarStyle(.unified)
 
         // The host's settings and this Mac's own, for the session used last (⌘, or the toolbar).
         Settings {
