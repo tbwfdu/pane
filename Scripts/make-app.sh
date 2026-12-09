@@ -43,8 +43,12 @@ else
   echo "No Packaging/AppIcon.icns yet: run Scripts/make-icon.sh for the app's icon"
 fi
 
-identity="$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development/ {print $2; exit}')"
-if [[ -n "$identity" ]]; then
+# PANE_SIGN_IDENTITY overrides the keychain lookup ("-" signs ad hoc); Scripts/release.sh sets it.
+identity="${PANE_SIGN_IDENTITY-$(security find-identity -v -p codesigning 2>/dev/null | awk -F'"' '/Apple Development/ {print $2; exit}')}"
+if [[ "$identity" == "-" ]]; then
+  codesign --force --entitlements Packaging/Pane.entitlements -s - "$app"
+  echo "Signed ad hoc (PANE_SIGN_IDENTITY=-)"
+elif [[ -n "$identity" ]]; then
   codesign --force --options runtime --entitlements Packaging/Pane.entitlements -s "$identity" "$app"
   echo "Signed with: $identity"
 else
