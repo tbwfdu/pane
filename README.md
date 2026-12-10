@@ -9,8 +9,11 @@ keyboard back. It talks to the existing **Sill for Mac** host, unchanged, over S
 
 ## Status
 
-Draft, first pass. The whole port compiles and links (debug and release), but it has **not yet been
-run against a real Sill host**. Treat everything below as built, not verified.
+The Mac client has been run against a real Sill for Mac host and works well. Version 0.1.0 is
+released as a signed and notarised app: download it from the Releases page.
+
+The Windows client in [`windows/`](windows/README.md) is still a draft. It is built, but has not yet
+been run against a real Mac.
 
 ## Build
 
@@ -25,7 +28,8 @@ Scripts/make-app.sh --open
 ```
 
 `make-app.sh` builds `.build/Pane.app`, signs it with your Apple Development identity if you
-have one (ad hoc otherwise), and with `--install` copies it to /Applications. The app icon is drawn in code
+have one (ad hoc otherwise), and with `--install` copies it to /Applications. `Scripts/release.sh`
+builds the signed and notarised zip for a release (it needs a Developer ID identity and a notarytool profile). The app icon is drawn in code
 (`Packaging/Icon/make-icon.swift`); `Scripts/make-icon.sh` redraws it and rebuilds `Packaging/AppIcon.icns`. `swift test` runs the
 unit tests.
 
